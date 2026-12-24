@@ -15,6 +15,7 @@ captures/
 keystore.properties
 *.keystore
 *.jks
+*.b64
 
 # Local agent tooling and internal references (not part of the published app)
 skills/
