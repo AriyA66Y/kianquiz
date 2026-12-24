@@ -168,13 +168,3 @@ docs/              مستندات پیشرفت و خروجی HTML
 .github/workflows/ ورک‌فلوهای CI و بیلد دستی
 ```
 
-## ساخت مخزن GitHub
-
-```sh
-git init -b main
-git add .
-git commit -m "Initial commit: Kian Quiz Android app"
-gh repo create kianquiz --public --source=. --remote=origin --push
-```
-
-پوشهٔ `skills/`، فایل `plan.md` و قالب مرجع HTML (`Quiz_qb_master_fixed.html`) در `.gitignore` هستند و در مخزن منتشر نمی‌شوند.
