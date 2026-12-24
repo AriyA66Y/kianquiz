@@ -26,3 +26,4 @@ Quiz_qb_master_fixed.html
 # OS
 .DS_Store
 Thumbs.db
+*.p12
