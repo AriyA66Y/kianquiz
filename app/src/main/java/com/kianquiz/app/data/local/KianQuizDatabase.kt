@@ -1,0 +1,51 @@
+package com.kianquiz.app.data.local
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
+@Database(
+    entities = [
+        ProfileEntity::class,
+        ProfileSettingsEntity::class,
+        AppStateEntity::class,
+        QuestionEntity::class,
+        PassEntryEntity::class,
+        NoteEntity::class,
+        EliminationEntity::class,
+        ShuffleOrderEntity::class,
+        LastPositionEntity::class,
+        UndoSlotEntity::class,
+        ExamDraftEntity::class,
+        ExamResultEntity::class
+    ],
+    version = 2,
+    exportSchema = true
+)
+@TypeConverters(Converters::class)
+abstract class KianQuizDatabase : RoomDatabase() {
+    abstract fun profileDao(): ProfileDao
+    abstract fun questionDao(): QuestionDao
+    abstract fun studyDao(): StudyDao
+    abstract fun undoDao(): UndoDao
+    abstract fun examDao(): ExamDao
+
+    companion object {
+        /** Adds per-profile topic ordering without touching existing rows. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE profile_settings ADD COLUMN topicSortMode TEXT NOT NULL DEFAULT 'AUTO'")
+                db.execSQL("ALTER TABLE profile_settings ADD COLUMN topicOrder TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        fun build(context: Context): KianQuizDatabase =
+            Room.databaseBuilder(context, KianQuizDatabase::class.java, "kianquiz.db")
+                .addMigrations(MIGRATION_1_2)
+                .build()
+    }
+}

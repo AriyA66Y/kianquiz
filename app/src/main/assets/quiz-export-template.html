@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>کیان‌کوییز</title>
+<style>
+:root { --bg:#faf9f5; --card:#fff; --text:#1d1b16; --muted:#6d675c; --line:#e3ded1; --primary:#0f5c57; --primary-soft:#dceceb; --ok:#2e7d32; --ok-soft:#e3f2e5; --bad:#b3261e; --bad-soft:#fbe5e2; --warn:#8a6d1d; --warn-soft:#fbf0cf; }
+html[data-theme="dark"] { --bg:#14130f; --card:#1e1c18; --text:#ece7dd; --muted:#a9a196; --line:#3a352d; --primary:#7fd1c7; --primary-soft:#1f3a37; --ok:#9fd6a5; --ok-soft:#20321f; --bad:#f2b8b2; --bad-soft:#3a201d; --warn:#e6c66a; --warn-soft:#372e17; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Vazirmatn","Noto Naskh Arabic",serif; line-height:1.7; }
+header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:8px 12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+header h1 { font-size:16px; margin:0 4px 0 0; }
+button, select, input[type="text"] { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:9px; padding:5px 10px; }
+button.primary { background:var(--primary); color:#fff; border-color:var(--primary); }
+button.active { background:var(--primary-soft); border-color:var(--primary); color:var(--primary); }
+button:disabled { opacity:.5; }
+main { max-width:860px; margin:0 auto; padding:10px 12px 60px; }
+.toolbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0; }
+.chip { display:inline-block; font-size:12px; border:1px solid var(--line); border-radius:30px; padding:1px 8px; color:var(--muted); }
+.progress { height:6px; background:var(--line); border-radius:4px; overflow:hidden; margin:6px 0; }
+.progress > div { height:100%; background:var(--primary); width:0; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; margin:10px 0; }
+.card.highlight { outline:2px solid var(--primary); }
+.qhead { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; color:var(--muted); }
+.qnum { background:var(--primary-soft); color:var(--primary); border-radius:30px; padding:1px 9px; font-weight:700; }
+.qtext { margin:8px 0; font-size:15px; }
+.opt { display:flex; gap:8px; align-items:flex-start; border:1px solid var(--line); border-radius:11px; padding:8px 10px; margin:6px 0; cursor:pointer; }
+.opt .letter { font-weight:700; min-width:26px; }
+.opt .txt { flex:1; }
+.opt.selected { border-color:var(--primary); background:var(--primary-soft); }
+.opt.correct { border-color:var(--ok); background:var(--ok-soft); }
+.opt.wrong { border-color:var(--bad); background:var(--bad-soft); }
+.opt.struck .txt { text-decoration:line-through; opacity:.5; }
+.opt .strike { border:none; background:transparent; padding:0 4px; cursor:pointer; }
+.flagbtn { border:none; background:transparent; cursor:pointer; font-size:15px; }
+.flagbtn.on { color:var(--warn); }
+.passdots { display:flex; gap:3px; }
+.passdot { width:11px; height:11px; border-radius:50%; background:var(--line); display:inline-block; }
+.passdot.wrong { background:var(--bad); } .passdot.correct { background:var(--ok); } .passdot.flag { background:var(--warn); }
+.explain { border-top:1px dashed var(--line); margin-top:8px; padding-top:6px; font-size:13px; color:var(--muted); white-space:pre-wrap; }
+.correction { background:var(--warn-soft); border-radius:8px; padding:6px 8px; font-size:13px; margin-top:6px; }
+textarea.note { width:100%; min-height:44px; margin-top:8px; border:1px solid var(--line); border-radius:9px; background:var(--bg); color:var(--text); font:inherit; padding:6px; }
+.timer { font-weight:700; font-variant-numeric:tabular-nums; }
+.timer.warn { color:var(--warn); } .timer.over { color:var(--bad); }
+.banner { background:var(--primary-soft); color:var(--primary); border-radius:10px; padding:8px 10px; margin:8px 0; font-size:13px; }
+.result { background:var(--primary-soft); border-radius:10px; padding:10px; margin:8px 0; }
+.empty { color:var(--muted); text-align:center; padding:30px 10px; }
+.hidden { display:none !important; }
+@media print {
+  header, .toolbar, .no-print, button, textarea { display:none !important; }
+  body { background:#fff; color:#000; }
+  .card { break-inside:avoid-page; border-color:#bbb; }
+  main { max-width:none; padding:0; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">کیان‌کوییز</h1>
+  <div class="toolbar" id="passTools"></div>
+  <button id="modeLearn" class="active">مطالعه</button>
+  <button id="modeExam">آزمون</button>
+  <button id="btnTheme" title="تغییر تم">🌙</button>
+  <button id="btnPrint" class="no-print" title="چاپ">🖨</button>
+</header>
+<main>
+  <div id="banner" class="banner hidden"></div>
+  <div class="toolbar no-print">
+    <input id="search" type="text" placeholder="جست‌وجو…" style="flex:1;min-width:140px">
+    <select id="filterTopic"><option value="all">همه مباحث</option></select>
+    <select id="filterStatus">
+      <option value="all">همه وضعیت‌ها</option>
+      <option value="unanswered">پاسخ‌نداده</option>
+      <option value="wrong">غلط</option>
+      <option value="flag">نشان‌دار</option>
+      <option value="hasNote">یادداشت‌دار</option>
+    </select>
+    <select id="sortMode"><option value="original">ترتیب اصلی</option><option value="smart">هوشمند</option></select>
+  </div>
+  <div class="progress"><div id="progressFill"></div></div>
+  <div id="meta" class="toolbar" style="font-size:12px;color:var(--muted)"></div>
+  <div id="timerBox" class="toolbar hidden">
+    <span class="timer" id="timerText">۰۰:۰۰</span>
+    <button id="btnPause">⏸</button>
+    <span id="examCounter" style="font-size:12px"></span>
+    <button id="btnFinish" class="primary">پایان و تصحیح</button>
+  </div>
+  <div id="resultBox"></div>
+  <div id="questions"></div>
+</main>
+<script type="application/json" id="quiz-embed">__KIANKUZ_PAYLOAD__</script>
+<script>
+(function () {
+  "use strict";
+  var payload = JSON.parse(document.getElementById("quiz-embed").textContent);
+  var questions = (payload.questions || []).slice();
+  var byId = {};
+  questions.forEach(function (q) { byId[String(q.id)] = q; });
+  var storageKey = payload.storageKey || "kianquiz_default";
+  var stored = null;
+  try { stored = JSON.parse(localStorage.getItem(storageKey) || "null"); } catch (e) { stored = null; }
+  var state = stored || {
+    passes: (payload.state && payload.state.passes) || {},
+    notes: (payload.state && payload.state.notes) || {},
+    eliminated: (payload.state && payload.state.eliminated) || {},
+    lastQuestionId: (payload.state && payload.state.lastQuestionId) || null,
+    activePass: payload.activePass || 1,
+    passCount: payload.passCount || 3,
+    pageSize: payload.pageSize || 50,
+    sortMode: payload.sortMode === "SMART" ? "smart" : "original",
+    theme: (payload.theme || "light").toLowerCase()
+  };
+  var exam = null;
+  var graded = null;
+  var timerId = null;
+  var ui = { search: "", topic: "all", status: "all", page: 1 };
+
+  function save() { try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (e) {} }
+  function fa(v) { return String(v).replace(/[0-9]/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹"[d]; }); }
+  function norm(v) { return String(v == null ? "" : v).replace(/[۰-۹]/g, function (d) { return String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)); }).replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); }); }
+  function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function entry(pass, qid) { var p = state.passes[String(pass)] || {}; return p[String(qid)] || { selected: null, status: null, flagged: false }; }
+  function setEntry(pass, qid, patch) { var key = String(pass); state.passes[key] = state.passes[key] || {}; var qk = String(qid); var prev = state.passes[key][qk] || { selected: null, status: null, flagged: false }; state.passes[key][qk] = Object.assign({}, prev, patch); }
+  function effective(e) { if (!e) return null; if (e.status === "wrong") return "wrong"; if (e.flagged) return "flag"; return e.status || null; }
+
+  function ensurePasses() {
+    if (!state.passCount || state.passCount < 1) state.passCount = 3;
+    for (var p = 1; p <= state.passCount; p++) { if (!state.passes[String(p)]) state.passes[String(p)] = {}; }
+    if (state.activePass < 1 || state.activePass > state.passCount) state.activePass = 1;
+    if (!state.notes) state.notes = {};
+    if (!state.eliminated) state.eliminated = {};
+  }
+
+  function renderPassTools() {
+    var box = document.getElementById("passTools");
+    box.innerHTML = "";
+    var label = document.createElement("span"); label.textContent = "دور:"; label.style.fontSize = "12px"; box.appendChild(label);
+    for (var p = 1; p <= state.passCount; p++) {
+      (function (num) {
+        var b = document.createElement("button");
+        b.textContent = fa(num);
+        if (num === state.activePass) b.className = "active";
+        b.onclick = function () { state.activePass = num; save(); renderAll(); };
+        box.appendChild(b);
+      })(p);
+    }
+    var add = document.createElement("button"); add.textContent = "+";
+    add.onclick = function () { if (state.passCount < 15) { state.passCount++; state.passes[String(state.passCount)] = state.passes[String(state.passCount)] || {}; state.activePass = state.passCount; save(); renderAll(); } };
+    box.appendChild(add);
+    var rem = document.createElement("button"); rem.textContent = "−";
+    rem.onclick = function () { if (state.passCount > 1 && confirm("دور " + fa(state.passCount) + " حذف شود؟")) { delete state.passes[String(state.passCount)]; state.passCount--; if (state.activePass > state.passCount) state.activePass = state.passCount; save(); renderAll(); } };
+    box.appendChild(rem);
+  }
+
+  function filtered() {
+    var q = norm(ui.search).trim().toLowerCase();
+    return questions.filter(function (item) {
+      if (ui.topic !== "all" && item.topic !== ui.topic) return false;
+      var e = entry(state.activePass, item.id);
+      if (ui.status === "unanswered" && e.selected !== null && e.selected !== undefined) return false;
+      if (ui.status === "wrong" && e.status !== "wrong") return false;
+      if (ui.status === "flag" && !e.flagged) return false;
+      if (ui.status === "hasNote" && !(state.notes[String(item.id)] || "").trim()) return false;
+      if (q) {
+        var hay = [item.id, item.topic, item.source, item.question, (item.options || []).join(" "), item.explanation, item.correctionNote, state.notes[String(item.id)]].join(" ").toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function smartStats(qid) {
+    var wrong = 0, correct = 0, flags = 0;
+    for (var p = 1; p <= state.passCount; p++) { var e = entry(p, qid); if (e.status === "wrong") wrong++; else if (e.status === "correct") correct++; if (e.flagged) flags++; }
+    return { group: wrong > 0 ? 0 : (correct === 0 ? 1 : 2), wrong: wrong, correct: correct, flags: flags };
+  }
+
+  function ordered(list) {
+    if (graded || (exam && !graded)) return list.slice();
+    var mode = ui.exam ? "original" : document.getElementById("sortMode").value;
+    if (mode !== "smart") return list.slice().sort(function (a, b) { return a.id - b.id; });
+    var cache = {};
+    function st(id) { if (!cache[id]) cache[id] = smartStats(id); return cache[id]; }
+    return list.slice().sort(function (a, b) {
+      var x = st(a.id), y = st(b.id);
+      if (x.group !== y.group) return x.group - y.group;
+      if (x.wrong !== y.wrong) return y.wrong - x.wrong;
+      if (x.correct !== y.correct) return x.correct - y.correct;
+      if (x.flags !== y.flags) return y.flags - x.flags;
+      return a.id - b.id;
+    });
+  }
+
+  function visibleList() { return ui.exam ? exam.list : ordered(filtered()); }
+
+  function renderMeta() {
+    var list = visibleList();
+    var total = ui.exam ? exam.list.length : questions.length;
+    var answered = 0;
+    if (ui.exam) answered = exam.list.filter(function (q) { return exam.sel[String(q.id)] !== undefined; }).length;
+    else answered = questions.filter(function (q) { var e = entry(state.activePass, q.id); return e.selected !== null && e.selected !== undefined; }).length;
+    document.getElementById("progressFill").style.width = (total ? Math.round(answered / total * 100) : 0) + "%";
+    var size = state.pageSize || 50;
+    var pages = size > 0 ? Math.max(1, Math.ceil(list.length / size)) : 1;
+    if (ui.page > pages) ui.page = pages;
+    var start = size > 0 ? (ui.page - 1) * size : 0;
+    var end = size > 0 ? Math.min(list.length, start + size) : list.length;
+    document.getElementById("meta").textContent = "دور " + fa(state.activePass) + " • پاسخ‌داده‌شده " + fa(answered) + " از " + fa(total) + " • نمایش " + fa(list.length ? start + 1 : 0) + "–" + fa(end) + " از " + fa(list.length) + " • صفحه " + fa(ui.page) + "/" + fa(pages);
+    document.getElementById("examCounter").textContent = ui.exam ? (answered + "/" + exam.list.length + " پاسخ‌داده‌شده") : "";
+  }
+
+  function optionLetter(i) { var l = ["الف", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ی", "ک", "ل"]; return l[i] || fa(i + 1); }
+
+  function renderCard(q) {
+    var card = document.createElement("div"); card.className = "card"; card.id = "card-" + q.id;
+    var e = entry(state.activePass, q.id);
+    var head = document.createElement("div"); head.className = "qhead";
+    var num = document.createElement("span"); num.className = "qnum"; num.textContent = fa(q.id); head.appendChild(num);
+    if (q.topic) { var t = document.createElement("span"); t.className = "chip"; t.textContent = q.topic; head.appendChild(t); }
+    if (q.source) { var src = document.createElement("span"); src.className = "chip"; src.textContent = q.source; head.appendChild(src); }
+    var dots = document.createElement("span"); dots.className = "passdots";
+    for (var p = 1; p <= state.passCount; p++) { var d = document.createElement("span"); var eff = effective(entry(p, q.id)); d.className = "passdot" + (eff === "wrong" ? " wrong" : eff === "correct" ? " correct" : eff === "flag" ? " flag" : ""); d.title = "دور " + fa(p); dots.appendChild(d); }
+    head.appendChild(dots);
+    var flag = document.createElement("button"); flag.className = "flagbtn" + (e.flagged ? " on" : ""); flag.textContent = "⚑"; flag.title = "نشانه‌گذاری";
+    flag.onclick = function () { setEntry(state.activePass, q.id, { flagged: !entry(state.activePass, q.id).flagged }); state.lastQuestionId = String(q.id); save(); renderAll(); };
+    head.appendChild(flag);
+    card.appendChild(head);
+    var txt = document.createElement("div"); txt.className = "qtext"; txt.textContent = q.question; card.appendChild(txt);
+
+    var answered = e.selected !== null && e.selected !== undefined;
+    (q.options || []).forEach(function (opt, idx) {
+      var row = document.createElement("div"); row.className = "opt";
+      var struck = (state.eliminated[String(q.id)] || []).indexOf(idx) >= 0;
+      if (struck) row.className += " struck";
+      if (answered) { if (idx === q.correctIndex) row.className += " correct"; else if (idx === e.selected) row.className += " wrong"; }
+      else if (e.selected === idx) row.className += " selected";
+      var letter = document.createElement("span"); letter.className = "letter"; letter.textContent = optionLetter(idx); row.appendChild(letter);
+      var ot = document.createElement("span"); ot.className = "txt"; ot.textContent = opt; row.appendChild(ot);
+      var strike = document.createElement("button"); strike.className = "strike"; strike.textContent = "🚫"; strike.title = "حذف گزینه";
+      strike.onclick = function (ev) { ev.stopPropagation(); var arr = state.eliminated[String(q.id)] || []; var pos = arr.indexOf(idx); if (pos >= 0) arr.splice(pos, 1); else arr.push(idx); state.eliminated[String(q.id)] = arr; save(); renderAll(); };
+      row.appendChild(strike);
+      row.onclick = function () {
+        if (ui.exam) { var k = String(q.id); if (exam.sel[k] === idx) delete exam.sel[k]; else exam.sel[k] = idx; state.lastQuestionId = k; save(); renderAll(); return; }
+        setEntry(state.activePass, q.id, { selected: idx, status: idx === q.correctIndex ? "correct" : "wrong" });
+        state.lastQuestionId = String(q.id); save(); renderAll();
+      };
+      card.appendChild(row);
+    });
+    if (answered && !ui.exam) {
+      if (q.explanation) { var ex = document.createElement("div"); ex.className = "explain"; ex.textContent = q.explanation; card.appendChild(ex); }
+      if (q.correctionNote) { var co = document.createElement("div"); co.className = "correction"; co.textContent = "اصلاحیه: " + q.correctionNote; card.appendChild(co); }
+    }
+    if (graded) {
+      if (q.explanation) { var ex2 = document.createElement("div"); ex2.className = "explain"; ex2.textContent = q.explanation; card.appendChild(ex2); }
+    }
+    if (!ui.exam) {
+      var note = document.createElement("textarea"); note.className = "note"; note.placeholder = "یادداشت شخصی…"; note.value = state.notes[String(q.id)] || "";
+      note.oninput = function () { state.notes[String(q.id)] = note.value; save(); };
+      card.appendChild(note);
+    }
+    return card;
+  }
+
+  function renderQuestions() {
+    var box = document.getElementById("questions");
+    box.innerHTML = "";
+    var list = visibleList();
+    var size = state.pageSize || 50;
+    var start = size > 0 ? (ui.page - 1) * size : 0;
+    var items = size > 0 ? list.slice(start, start + size) : list;
+    if (!questions.length) { box.innerHTML = '<div class="empty">بانکی در این فایل نیست.</div>'; return; }
+    if (!items.length) { box.innerHTML = '<div class="empty">سوالی مطابق فیلترها نیست.</div>'; return; }
+    var frag = document.createDocumentFragment();
+    items.forEach(function (q) { frag.appendChild(renderCard(q)); });
+    box.appendChild(frag);
+    var pager = document.createElement("div"); pager.className = "toolbar no-print";
+    var prev = document.createElement("button"); prev.textContent = "◀ صفحه قبل"; prev.disabled = ui.page <= 1; prev.onclick = function () { ui.page--; renderAll(); };
+    var next = document.createElement("button"); next.textContent = "صفحه بعد ▶"; next.disabled = size <= 0 || ui.page >= Math.max(1, Math.ceil(list.length / size)); next.onclick = function () { ui.page++; renderAll(); };
+    pager.appendChild(prev); pager.appendChild(next); box.appendChild(pager);
+  }
+
+  function applyTheme() { document.documentElement.setAttribute("data-theme", state.theme === "dark" ? "dark" : "light"); document.getElementById("btnTheme").textContent = state.theme === "dark" ? "☀️" : "🌙"; }
+
+  function renderAll() { ensurePasses(); renderPassTools(); renderMeta(); renderQuestions(); applyTheme(); }
+
+  document.getElementById("modeLearn").onclick = function () { if (exam && !graded && !confirm("آزمون در جریان است؛ دور ریخته شود؟")) return; exam = null; graded = null; document.getElementById("modeLearn").className = "active"; document.getElementById("modeExam").className = ""; document.getElementById("timerBox").className = "toolbar hidden"; document.getElementById("resultBox").innerHTML = ""; renderAll(); };
+  document.getElementById("modeExam").onclick = function () {
+    var scope = ordered(filtered());
+    if (!scope.length) { alert("محدودهٔ آزمون خالی است."); return; }
+    if (exam && !graded && !confirm("آزمون فعلی دور ریخته و آزمون جدیدی آغاز شود؟")) return;
+    exam = { list: scope, sel: {}, totalSec: scope.length * 60, remaining: scope.length * 60, paused: false, notified: false };
+    graded = null;
+    document.getElementById("modeExam").className = "active"; document.getElementById("modeLearn").className = "";
+    document.getElementById("timerBox").className = "toolbar";
+    document.getElementById("resultBox").innerHTML = "";
+    if (timerId) clearInterval(timerId);
+    timerId = setInterval(tick, 1000);
+    renderAll();
+  };
+  function tick() {
+    if (!exam || graded) return;
+    if (!exam.paused && exam.remaining > 0) {
+      exam.remaining--;
+      if (exam.remaining === 0 && !exam.notified) { exam.notified = true; document.getElementById("banner").textContent = "زمان پیشنهادی آزمون تمام شد؛ همچنان می‌توانید ادامه دهید."; document.getElementById("banner").className = "banner"; }
+    }
+    updateTimer();
+  }
+  function updateTimer() {
+    if (!exam) return;
+    var m = Math.floor(exam.remaining / 60), s = exam.remaining % 60;
+    var el = document.getElementById("timerText");
+    el.textContent = fa(String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0"));
+    el.className = "timer" + (exam.remaining <= 0 ? " over" : exam.remaining <= Math.max(60, Math.floor(exam.totalSec * 0.1)) ? " warn" : "");
+    document.getElementById("btnPause").textContent = exam.paused ? "▶" : "⏸";
+  }
+  document.getElementById("btnPause").onclick = function () { if (exam) { exam.paused = !exam.paused; updateTimer(); } };
+  document.getElementById("btnFinish").onclick = function () {
+    if (!exam || graded) return;
+    if (!confirm("آزمون تصحیح شود؟")) return;
+    var correct = 0, wrong = 0, unanswered = 0;
+    exam.list.forEach(function (q) {
+      var sel = exam.sel[String(q.id)];
+      if (sel === undefined) { unanswered++; return; }
+      if (sel === q.correctIndex) { correct++; setEntry(state.activePass, q.id, { selected: sel, status: "correct" }); }
+      else { wrong++; setEntry(state.activePass, q.id, { selected: sel, status: "wrong" }); }
+    });
+    var total = exam.list.length;
+    var raw = total ? (correct / total * 100) : 0;
+    var neg = total ? ((correct * 3 - wrong) / (total * 3) * 100) : 0;
+    graded = { correct: correct, wrong: wrong, unanswered: unanswered, total: total, raw: raw, neg: neg };
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    save();
+    document.getElementById("timerBox").className = "toolbar hidden";
+    document.getElementById("resultBox").innerHTML = '<div class="result">نتیجه: درست ' + fa(correct) + ' • غلط ' + fa(wrong) + ' • بی‌پاسخ ' + fa(unanswered) + ' از ' + fa(total) +
+      '<br>درصد خام: ' + fa(raw.toFixed(1)) + '٪ • نمرهٔ منفی: ' + fa(neg.toFixed(1)) + '٪</div>';
+    document.getElementById("modeLearn").className = "active"; document.getElementById("modeExam").className = "";
+    renderAll();
+  };
+  document.getElementById("btnPrint").onclick = function () { window.print(); };
+  document.getElementById("btnTheme").onclick = function () { state.theme = state.theme === "dark" ? "light" : "dark"; save(); applyTheme(); };
+  document.getElementById("search").oninput = function (e) { ui.search = e.target.value; ui.page = 1; renderAll(); };
+  document.getElementById("filterStatus").onchange = function (e) { ui.status = e.target.value; ui.page = 1; renderAll(); };
+  document.getElementById("filterTopic").onchange = function (e) { ui.topic = e.target.value; ui.page = 1; renderAll(); };
+  document.getElementById("sortMode").onchange = function () { renderAll(); };
+
+  (function init() {
+    document.getElementById("title").textContent = payload.title || "کیان‌کوییز";
+    var topics = [];
+    questions.forEach(function (q) { if (q.topic && topics.indexOf(q.topic) < 0) topics.push(q.topic); });
+    var sel = document.getElementById("filterTopic");
+    topics.sort().forEach(function (t) { var o = document.createElement("option"); o.value = t; o.textContent = t; sel.appendChild(o); });
+    ensurePasses();
+    renderAll();
+  })();
+})();
+</script>
+</body>
+</html>

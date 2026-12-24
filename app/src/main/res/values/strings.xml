@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">کیان‌کوییز</string>
+    <string name="phase0_smoke_title">کیان‌کوییز — نسخهٔ آزمایشی</string>
+    <string name="phase0_smoke_body">راست‌به‌چپ فارسی در حال کار است.</string>
+    <string name="phase0_smoke_button">ادامه</string>
+</resources>

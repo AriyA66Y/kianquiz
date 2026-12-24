@@ -1,0 +1,27 @@
+# Gradle / build output
+build/
+.gradle/
+.kotlin/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+
+# Signing secrets — never commit
+keystore.properties
+*.keystore
+*.jks
+
+# Local agent tooling and internal references (not part of the published app)
+skills/
+.agents/
+plan.md
+Quiz_qb_master_fixed.html
+
+# OS
+.DS_Store
+Thumbs.db
