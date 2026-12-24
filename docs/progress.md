@@ -113,3 +113,15 @@ compileSdk 36 / targetSdk 36 / minSdk 26 / JVM target 17.
 - Local verification: `:app:assembleDebug -PappVersionName=9.9.9 -PappVersionCode=909` produced an APK whose badging shows versionCode 909 / versionName 9.9.9 (workflow a4cb5f55041ce831bade1d268d2356e9). `:app:assembleRelease` with the four `-Pkianquiz*` signing properties produced `app-release.apk` signed by the throwaway test certificate (workflow 83e2e3f93094a0b91abd49cf43a78b59). Test keystore and artifacts were deleted afterwards.
 - **Not yet verified:** the workflows have not run on GitHub itself (no repo exists yet), and the YAML was only checked structurally (no YAML parser available offline). Node/secret setup by the user is still required before the first release build.
 - Final local checks after the workflow edit: `:app:testDebugUnitTest` PASSED (74 tests) and default `:app:assembleDebug` shows versionName 1.0.0 / versionCode 1 (workflow 54646b9884f297f0e016994b28577faf).
+
+## GitHub Actions removal and local build 0.0.1 (final)
+
+- Deleted `.github/workflows/android-release.yml` and `ci.yml`; committed (`52b6c90`). Workflow IDs 467095877/467095879 no longer active.
+- Fetched and fast-forwarded to origin/main (kept user's README edits from `adf773b`, ahead of f890bac).
+- Built signed release locally with user keystore `~/kianquiz-release.jks` (alias `kianquiz`, SHA-256 F8:D2:D9:CE:F6:...:D2), empty-style password `-P*`:
+  `./gradlew :app:assembleRelease -PappVersionName=0.0.1 -PappVersionCode=1 -PkianquizKeystorePath=... -PkianquizKeystorePassword='...' -PkianquizKeyAlias=kianquiz -PkianquizKeyPassword='...'`
+- Verified: badging `versionCode='1' versionName='0.0.1'`; apksigner SHA-256 matches keystore fingerprint.
+- README updated (version example 0.0.1, removed workflow/section orphan `#(`), committed `cdab8e2`.
+- GitHub Release `v0.0.1` created with `kianquiz-0.0.1-release.apk` (11.5 MB) via `gh release create`.
+- APK also at `~/kianquiz-0.0.1-release.apk`.
+- Unverified (no device/emulator): install, launch, UI scrolling/RTL, v1->v2 migration on existing install.
