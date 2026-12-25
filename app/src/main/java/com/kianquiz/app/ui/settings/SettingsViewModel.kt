@@ -25,6 +25,7 @@ import com.kianquiz.app.data.transfer.StandaloneHtmlExporter
 import com.kianquiz.app.data.transfer.QuestionImportCodec
 import com.kianquiz.app.domain.ALLOWED_PAGE_SIZES
 import com.kianquiz.app.domain.Digits
+import com.kianquiz.app.domain.FontScale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -135,6 +136,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setPassCount(count: Int) = updateSettings { it.copy(passCount = count.coerceIn(1, 15), activePass = it.activePass.coerceIn(1, count.coerceIn(1, 15))) }
     fun setDefaultTopic(topic: String) = updateSettings { it.copy(defaultTopic = topic.ifBlank { "عمومی" }) }
     fun setAutoNumber(enabled: Boolean) = updateSettings { it.copy(autoNumberIds = enabled) }
+    fun setFontScale(percent: Int) = updateSettings { it.copy(fontScale = FontScale.clamp(percent)) }
 
     private fun updateSettings(transform: (ProfileSettingsEntity) -> ProfileSettingsEntity) {
         val id = profileIdFlow.value ?: return

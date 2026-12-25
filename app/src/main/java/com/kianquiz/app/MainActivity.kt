@@ -35,6 +35,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.kianquiz.app.domain.FontScale
 import com.kianquiz.app.domain.ThemeMode
 import com.kianquiz.app.ui.AppViewModel
 import com.kianquiz.app.ui.bank.BankScreen
@@ -59,7 +60,8 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT.name -> false
                 else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
-            KianQuizTheme(darkTheme = dark) {
+            val fontScale = FontScale.factor(active?.settings?.fontScale ?: FontScale.DEFAULT)
+            KianQuizTheme(darkTheme = dark, fontScale = fontScale) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     KianQuizApp(appVm, container, profiles, active?.profile?.id, active?.profile?.name, active?.profile?.bankTitle)
                 }

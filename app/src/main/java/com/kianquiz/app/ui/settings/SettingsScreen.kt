@@ -38,10 +38,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kianquiz.app.AppContainer
 import com.kianquiz.app.domain.ALLOWED_PAGE_SIZES
+import com.kianquiz.app.domain.FontScale
 import com.kianquiz.app.domain.ThemeMode
 import com.kianquiz.app.ui.AppViewModel
 import com.kianquiz.app.ui.common.EmptyState
 import com.kianquiz.app.ui.common.fa
+import com.kianquiz.app.ui.theme.KianQuizType
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -119,6 +121,27 @@ fun SettingsScreen(
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             listOf(ThemeMode.SYSTEM to "سیستم", ThemeMode.LIGHT to "روشن", ThemeMode.DARK to "تاریک").forEach { (mode, label) ->
                                 FilterChip(selected = settings.theme == mode.name, onClick = { vm.setTheme(mode.name) }, label = { Text(label) })
+                            }
+                        }
+                        Text("اندازهٔ فونت سوال و گزینه‌ها", style = MaterialTheme.typography.labelMedium)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            FontScale.OPTIONS.forEach { percent ->
+                                FilterChip(
+                                    selected = FontScale.clamp(settings.fontScale) == percent,
+                                    onClick = { vm.setFontScale(percent) },
+                                    label = { Text(FontScale.label(percent)) }
+                                )
+                            }
+                        }
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("نمونهٔ نمایش:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("سوال نمونه با اندازهٔ فعلی", style = KianQuizType.question)
+                                Text("الف) گزینهٔ نمونهٔ پاسخ", style = KianQuizType.option)
                             }
                         }
                         Text("تعداد سوال در هر صفحه", style = MaterialTheme.typography.labelMedium)

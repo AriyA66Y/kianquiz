@@ -2,6 +2,7 @@ package com.kianquiz.app.data.transfer
 
 import com.kianquiz.app.data.repository.TopicPreferences
 import com.kianquiz.app.domain.ALLOWED_PAGE_SIZES
+import com.kianquiz.app.domain.FontScale
 import com.kianquiz.app.domain.MAX_PASSES
 import com.kianquiz.app.domain.MIN_PASSES
 import com.kianquiz.app.domain.SortMode
@@ -95,6 +96,7 @@ object BackupCodec {
         sortMode = runCatching { SortMode.valueOf(settings.sortMode) }.getOrDefault(SortMode.ORIGINAL).name,
         theme = runCatching { ThemeMode.valueOf(settings.theme) }.getOrDefault(ThemeMode.SYSTEM).name,
         topicSortMode = TopicPreferences.decodeMode(settings.topicSortMode).name,
-        topicOrder = settings.topicOrder.filter { it.isNotBlank() }.distinct()
+        topicOrder = settings.topicOrder.filter { it.isNotBlank() }.distinct(),
+        fontScale = FontScale.clamp(settings.fontScale)
     )
 }

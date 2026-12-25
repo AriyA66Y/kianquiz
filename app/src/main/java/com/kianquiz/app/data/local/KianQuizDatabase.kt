@@ -23,7 +23,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ExamDraftEntity::class,
         ExamResultEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -43,9 +43,16 @@ abstract class KianQuizDatabase : RoomDatabase() {
             }
         }
 
+        /** Adds the per-profile reading font scale (percent) without touching existing rows. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE profile_settings ADD COLUMN fontScale INTEGER NOT NULL DEFAULT 100")
+            }
+        }
+
         fun build(context: Context): KianQuizDatabase =
             Room.databaseBuilder(context, KianQuizDatabase::class.java, "kianquiz.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

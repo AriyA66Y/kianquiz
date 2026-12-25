@@ -71,7 +71,8 @@ class BackupRepository(private val db: KianQuizDatabase) {
                         sortMode = settings.sortMode, theme = settings.theme, defaultTopic = settings.defaultTopic,
                         autoNumberIds = settings.autoNumberIds,
                         topicSortMode = settings.topicSortMode,
-                        topicOrder = TopicPreferences.decodeOrder(settings.topicOrder)
+                        topicOrder = TopicPreferences.decodeOrder(settings.topicOrder),
+                        fontScale = settings.fontScale
                     ),
                     questions = questions.map {
                         BackupQuestion(
@@ -138,7 +139,8 @@ class BackupRepository(private val db: KianQuizDatabase) {
                     pageSize = settings.pageSize, sortMode = settings.sortMode, theme = settings.theme,
                     defaultTopic = settings.defaultTopic.ifBlank { "عمومی" }, autoNumberIds = settings.autoNumberIds,
                     topicSortMode = TopicPreferences.decodeMode(settings.topicSortMode).name,
-                    topicOrder = TopicPreferences.encodeOrder(settings.topicOrder)
+                    topicOrder = TopicPreferences.encodeOrder(settings.topicOrder),
+                    fontScale = settings.fontScale
                 )
             )
             val idMap = HashMap<String, String>()

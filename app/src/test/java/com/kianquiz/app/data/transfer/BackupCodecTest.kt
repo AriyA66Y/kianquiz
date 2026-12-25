@@ -73,11 +73,12 @@ class BackupCodecTest {
     }
 
     @Test fun settingsAreClamped() {
-        val clamped = BackupCodec.clampedSettings(BackupSettings(passCount = 99, activePass = 50, pageSize = 7, sortMode = "nope", theme = "neon"))
+        val clamped = BackupCodec.clampedSettings(BackupSettings(passCount = 99, activePass = 50, pageSize = 7, sortMode = "nope", theme = "neon", fontScale = 999))
         assertEquals(15, clamped.passCount)
         assertEquals(15, clamped.activePass)
         assertEquals(50, clamped.pageSize)
         assertEquals("ORIGINAL", clamped.sortMode)
         assertEquals("SYSTEM", clamped.theme)
+        assertEquals(com.kianquiz.app.domain.FontScale.MAX, clamped.fontScale)
     }
 }

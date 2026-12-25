@@ -64,6 +64,7 @@ import com.kianquiz.app.ui.AppViewModel
 import com.kianquiz.app.ui.common.EmptyState
 import com.kianquiz.app.ui.common.TopicFilterList
 import com.kianquiz.app.ui.common.fa
+import com.kianquiz.app.ui.theme.KianQuizType
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -342,7 +343,7 @@ private fun BlindQuestionCard(
                     )
                 }
             }
-            Text(q.stem, style = MaterialTheme.typography.bodyLarge)
+            Text(q.stem, style = KianQuizType.question)
             q.options.forEachIndexed { index, option ->
                 val isSelected = selected == index
                 val struck = index in eliminated
@@ -359,8 +360,8 @@ private fun BlindQuestionCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(optionLetter(index), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Text(option, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(optionLetter(index), style = KianQuizType.option, fontWeight = FontWeight.Bold)
+                    Text(option, style = KianQuizType.option, modifier = Modifier.weight(1f))
                     IconButton(onClick = { onStrike(index) }) {
                         Icon(Icons.Filled.Block, contentDescription = if (struck) "بازگرداندن گزینه" else "حذف گزینه", modifier = Modifier.size(18.dp))
                     }
@@ -409,7 +410,7 @@ private fun ExamReviewScreen(review: ExamReview, onClose: () -> Unit) {
                             Text(fa(q.displayId), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                             Text(q.topic, style = MaterialTheme.typography.labelSmall)
                         }
-                        Text(q.stem, style = MaterialTheme.typography.bodyMedium)
+                        Text(q.stem, style = KianQuizType.question)
                         q.options.forEachIndexed { index, option ->
                             val isCorrect = index == q.correctIndex
                             val isSelected = item.selected == index
@@ -422,8 +423,8 @@ private fun ExamReviewScreen(review: ExamReview, onClose: () -> Unit) {
                                 Modifier.fillMaxWidth().background(bg, RoundedCornerShape(8.dp)).padding(8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(optionLetter(index), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                                Text(option, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                Text(optionLetter(index), fontWeight = FontWeight.Bold, style = KianQuizType.option)
+                                Text(option, style = KianQuizType.option, modifier = Modifier.weight(1f))
                                 if (isSelected) Text(if (isCorrect) "انتخاب شما ✓" else "انتخاب شما", style = MaterialTheme.typography.labelSmall)
                                 if (isCorrect) Text("پاسخ درست", style = MaterialTheme.typography.labelSmall)
                             }
@@ -433,8 +434,8 @@ private fun ExamReviewScreen(review: ExamReview, onClose: () -> Unit) {
                         } else {
                             SafeExplanation.parseBlocks(q.explanation).forEach { block ->
                                 when (block) {
-                                    is TextBlock.Paragraph -> Text(block.runs.joinToString("") { it.text }, style = MaterialTheme.typography.bodySmall)
-                                    is TextBlock.ListItem -> Text(block.marker + " " + block.runs.joinToString("") { it.text }, style = MaterialTheme.typography.bodySmall)
+                                    is TextBlock.Paragraph -> Text(block.runs.joinToString("") { it.text }, style = KianQuizType.explanation)
+                                    is TextBlock.ListItem -> Text(block.marker + " " + block.runs.joinToString("") { it.text }, style = KianQuizType.explanation)
                                 }
                             }
                         }

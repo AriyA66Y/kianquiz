@@ -91,6 +91,7 @@ import com.kianquiz.app.ui.common.fa
 import com.kianquiz.app.ui.print.PrintQuestion
 import com.kianquiz.app.ui.print.PrintSnapshot
 import com.kianquiz.app.ui.print.printQuiz
+import com.kianquiz.app.ui.theme.KianQuizType
 import kotlinx.coroutines.delay
 
 private val OPTION_LETTERS = listOf("الف", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ی", "ک", "ل")
@@ -474,7 +475,7 @@ private fun QuestionCard(
                 }
             }
 
-            Text(question.stem, style = MaterialTheme.typography.bodyLarge)
+            Text(question.stem, style = KianQuizType.question)
 
             question.options.forEachIndexed { index, option ->
                 val isSelected = entry.selected == index
@@ -498,12 +499,12 @@ private fun QuestionCard(
                 ) {
                     Text(
                         optionLetter(index),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = KianQuizType.option,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         option,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = KianQuizType.option,
                         textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
                         modifier = Modifier.weight(1f)
                     )
@@ -528,7 +529,7 @@ private fun QuestionCard(
                     Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(8.dp)) {
                         Column(Modifier.padding(8.dp)) {
                             Text("اصلاحیه", style = MaterialTheme.typography.labelMedium)
-                            Text(SafeExplanation.plainText(question.correctionNote), style = MaterialTheme.typography.bodySmall)
+                            Text(SafeExplanation.plainText(question.correctionNote), style = KianQuizType.explanation)
                         }
                     }
                 }
@@ -591,7 +592,7 @@ private fun ExplanationBlock(raw: String) {
             when (block) {
                 is TextBlock.Paragraph -> ExplanatoryText(block.runs)
                 is TextBlock.ListItem -> Row {
-                    Text(block.marker + " ", style = MaterialTheme.typography.bodySmall)
+                    Text(block.marker + " ", style = KianQuizType.explanation)
                     ExplanatoryText(block.runs, Modifier.weight(1f))
                 }
             }
@@ -611,7 +612,7 @@ private fun ExplanatoryText(runs: List<com.kianquiz.app.domain.TextRun>, modifie
             ) { append(run.text) }
         }
     }
-    Text(annotated, style = MaterialTheme.typography.bodySmall, modifier = modifier, overflow = TextOverflow.Visible)
+    Text(annotated, style = KianQuizType.explanation, modifier = modifier, overflow = TextOverflow.Visible)
 }
 
 

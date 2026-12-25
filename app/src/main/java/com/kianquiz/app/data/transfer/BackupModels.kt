@@ -44,7 +44,8 @@ data class BackupSettings(
     val defaultTopic: String = "عمومی",
     val autoNumberIds: Boolean = true,
     val topicSortMode: String = "AUTO",
-    val topicOrder: List<String> = emptyList()
+    val topicOrder: List<String> = emptyList(),
+    val fontScale: Int = 100
 )
 
 @Serializable

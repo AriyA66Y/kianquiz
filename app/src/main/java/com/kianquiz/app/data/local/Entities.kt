@@ -31,7 +31,9 @@ data class ProfileSettingsEntity(
     @ColumnInfo(defaultValue = "'AUTO'")
     val topicSortMode: String = "AUTO",
     @ColumnInfo(defaultValue = "''")
-    val topicOrder: String = ""
+    val topicOrder: String = "",
+    @ColumnInfo(defaultValue = "100")
+    val fontScale: Int = 100
 )
 
 @Entity(tableName = "app_state")

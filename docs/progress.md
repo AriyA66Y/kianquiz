@@ -125,3 +125,16 @@ compileSdk 36 / targetSdk 36 / minSdk 26 / JVM target 17.
 - GitHub Release `v0.0.1` created with `kianquiz-0.0.1-release.apk` (11.5 MB) via `gh release create`.
 - APK also at `~/kianquiz-0.0.1-release.apk`.
 - Unverified (no device/emulator): install, launch, UI scrolling/RTL, v1->v2 migration on existing install.
+
+## Font size setting (local, not pushed)
+
+- New per-profile setting `fontScale` (percent: 85 / 100 / 115 / 130 / 150, clamped 85–200) in `profile_settings`.
+  Room moved to **v3** with explicit `MIGRATION_2_3` (`ALTER TABLE profile_settings ADD COLUMN fontScale INTEGER NOT NULL DEFAULT 100`);
+  schema `app/schemas/.../3.json` exported. Native backups carry optional `fontScale` (clamped on restore).
+- `KianQuizTheme(fontScale)` scales the whole Material typography (fontSize + lineHeight) via `Typography.scaled(factor)`; `MainActivity` passes the active profile's factor.
+- New reading styles `KianQuizType.question` (~19sp semibold), `.option` (~17.6sp), `.explanation` (~16sp) derived from the scaled typography;
+  applied to stems, option rows, option letters and explanations in Study (question card) and Exam (blind card + review). Previously options/explanations were 14sp/12sp.
+- Settings screen: "اندازهٔ فونت سوال و گزینه‌ها" chips + live preview (sample question and option).
+- Tests: `FontScaleTest` (5 tests) and `BackupCodecTest` clamp check added — total 79 unit tests, 0 failures; lint 0 errors / 68 warnings; androidTest compile OK.
+- Local release build 0.0.2 (versionCode 2) signed with `~/kianquiz-release.jks` (verified: versionName 0.0.2 / versionCode 2, cert SHA-256 f8d2d9ce…d2), copied to `~/kianquiz-0.0.2-release.apk`. Not pushed to GitHub per request.
+- Still unverified on device (no device attached).
