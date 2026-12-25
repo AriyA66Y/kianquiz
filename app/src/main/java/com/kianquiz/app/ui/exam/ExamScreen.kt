@@ -1,7 +1,5 @@
 package com.kianquiz.app.ui.exam
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Pause
@@ -39,29 +36,30 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kianquiz.app.AppContainer
 import com.kianquiz.app.domain.Digits
-import com.kianquiz.app.domain.ExamTimer
 import com.kianquiz.app.domain.Question
 import com.kianquiz.app.domain.SafeExplanation
 import com.kianquiz.app.domain.StatusFilter
-import com.kianquiz.app.domain.TextBlock
 import com.kianquiz.app.ui.AppViewModel
 import com.kianquiz.app.ui.common.EmptyState
+import com.kianquiz.app.ui.common.CorrectionNoteCard
+import com.kianquiz.app.ui.common.ExplanationSections
+import com.kianquiz.app.ui.common.OptionChip
+import com.kianquiz.app.ui.common.OptionRow
+import com.kianquiz.app.ui.common.OptionStatus
 import com.kianquiz.app.ui.common.TopicFilterList
 import com.kianquiz.app.ui.common.fa
 import com.kianquiz.app.ui.theme.KianQuizType
@@ -347,25 +345,15 @@ private fun BlindQuestionCard(
             q.options.forEachIndexed { index, option ->
                 val isSelected = selected == index
                 val struck = index in eliminated
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .alpha(if (struck) 0.45f else 1f)
-                        .background(
-                            if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                            RoundedCornerShape(10.dp)
-                        )
-                        .clickable { onSelect(index) }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(optionLetter(index), style = KianQuizType.option, fontWeight = FontWeight.Bold)
-                    Text(option, style = KianQuizType.option, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { onStrike(index) }) {
-                        Icon(Icons.Filled.Block, contentDescription = if (struck) "بازگرداندن گزینه" else "حذف گزینه", modifier = Modifier.size(18.dp))
-                    }
-                }
+                OptionRow(
+                    letter = optionLetter(index),
+                    text = option,
+                    status = if (isSelected) OptionStatus.SELECTED else OptionStatus.IDLE,
+                    struck = struck,
+                    onClick = { onSelect(index) },
+                    onStrike = { onStrike(index) },
+                    strikeDescription = if (struck) "بازگرداندن گزینه ${optionLetter(index)}" else "حذف گزینه ${optionLetter(index)}"
+                )
             }
         }
     }
@@ -414,30 +402,30 @@ private fun ExamReviewScreen(review: ExamReview, onClose: () -> Unit) {
                         q.options.forEachIndexed { index, option ->
                             val isCorrect = index == q.correctIndex
                             val isSelected = item.selected == index
-                            val bg = when {
-                                isCorrect -> MaterialTheme.colorScheme.primaryContainer
-                                isSelected -> MaterialTheme.colorScheme.errorContainer
-                                else -> MaterialTheme.colorScheme.surface
+                            val status = when {
+                                isCorrect -> OptionStatus.CORRECT
+                                isSelected -> OptionStatus.WRONG
+                                else -> OptionStatus.IDLE
                             }
-                            Row(
-                                Modifier.fillMaxWidth().background(bg, RoundedCornerShape(8.dp)).padding(8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(optionLetter(index), fontWeight = FontWeight.Bold, style = KianQuizType.option)
-                                Text(option, style = KianQuizType.option, modifier = Modifier.weight(1f))
-                                if (isSelected) Text(if (isCorrect) "انتخاب شما ✓" else "انتخاب شما", style = MaterialTheme.typography.labelSmall)
-                                if (isCorrect) Text("پاسخ درست", style = MaterialTheme.typography.labelSmall)
-                            }
+                            OptionRow(
+                                letter = optionLetter(index),
+                                text = option,
+                                status = status,
+                                chip = when {
+                                    isSelected && isCorrect -> { { OptionChip("انتخاب شما", positive = true) } }
+                                    isCorrect -> { { OptionChip("پاسخ درست", positive = true) } }
+                                    isSelected -> { { OptionChip("انتخاب شما", positive = false) } }
+                                    else -> null
+                                }
+                            )
                         }
                         if (SafeExplanation.isBlank(q.explanation)) {
                             Text("پاسخ تشریحی ثبت نشده است.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
-                            SafeExplanation.parseBlocks(q.explanation).forEach { block ->
-                                when (block) {
-                                    is TextBlock.Paragraph -> Text(block.runs.joinToString("") { it.text }, style = KianQuizType.explanation)
-                                    is TextBlock.ListItem -> Text(block.marker + " " + block.runs.joinToString("") { it.text }, style = KianQuizType.explanation)
-                                }
-                            }
+                            ExplanationSections(q.explanation)
+                        }
+                        if (q.correctionNote.isNotBlank()) {
+                            CorrectionNoteCard(SafeExplanation.plainText(q.correctionNote))
                         }
                     }
                 }

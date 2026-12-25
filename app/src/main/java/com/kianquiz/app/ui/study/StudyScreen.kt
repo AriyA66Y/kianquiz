@@ -2,7 +2,6 @@ package com.kianquiz.app.ui.study
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,12 +27,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Note
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material3.Checkbox
 import androidx.compose.material.icons.filled.Restore
@@ -54,22 +50,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -80,12 +70,16 @@ import com.kianquiz.app.domain.Question
 import com.kianquiz.app.domain.SafeExplanation
 import com.kianquiz.app.domain.SortMode
 import com.kianquiz.app.domain.StatusFilter
-import com.kianquiz.app.domain.TextBlock
 import com.kianquiz.app.domain.TopicSortMode
 import com.kianquiz.app.domain.effectiveStatus
 import com.kianquiz.app.domain.isAnswered
 import com.kianquiz.app.ui.AppViewModel
 import com.kianquiz.app.ui.common.EmptyState
+import com.kianquiz.app.ui.common.CorrectionNoteCard
+import com.kianquiz.app.ui.common.ExplanationSections
+import com.kianquiz.app.ui.common.OptionChip
+import com.kianquiz.app.ui.common.OptionRow
+import com.kianquiz.app.ui.common.OptionStatus
 import com.kianquiz.app.ui.common.TopicFilterList
 import com.kianquiz.app.ui.common.fa
 import com.kianquiz.app.ui.print.PrintQuestion
@@ -481,57 +475,37 @@ private fun QuestionCard(
                 val isSelected = entry.selected == index
                 val isCorrect = index == question.correctIndex
                 val struck = index in eliminated
-                val container = when {
-                    answered && isCorrect -> MaterialTheme.colorScheme.primaryContainer
-                    answered && isSelected && !isCorrect -> MaterialTheme.colorScheme.errorContainer
-                    isSelected -> MaterialTheme.colorScheme.secondaryContainer
-                    else -> MaterialTheme.colorScheme.surfaceVariant
+                val status = when {
+                    answered && isCorrect -> OptionStatus.CORRECT
+                    answered && isSelected && !isCorrect -> OptionStatus.WRONG
+                    isSelected -> OptionStatus.SELECTED
+                    else -> OptionStatus.IDLE
                 }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .alpha(if (struck) 0.45f else 1f)
-                        .background(container, RoundedCornerShape(10.dp))
-                        .clickable { onAnswer(index) }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        optionLetter(index),
-                        style = KianQuizType.option,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        option,
-                        style = KianQuizType.option,
-                        textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(
-                        onClick = { onStrike(index) },
-                        modifier = Modifier.semantics {
-                            contentDescription = if (struck) "بازگرداندن گزینه ${optionLetter(index)}" else "حذف گزینه ${optionLetter(index)}"
-                        }
-                    ) {
-                        Icon(Icons.Filled.Block, contentDescription = null, modifier = Modifier.size(18.dp))
+                OptionRow(
+                    letter = optionLetter(index),
+                    text = option,
+                    status = status,
+                    struck = struck,
+                    onClick = { onAnswer(index) },
+                    onStrike = { onStrike(index) },
+                    strikeDescription = if (struck) "بازگرداندن گزینه ${optionLetter(index)}" else "حذف گزینه ${optionLetter(index)}",
+                    chip = when {
+                        !answered -> null
+                        isCorrect -> { { OptionChip("پاسخ درست", positive = true) } }
+                        isSelected -> { { OptionChip("انتخاب شما", positive = false) } }
+                        else -> null
                     }
-                }
+                )
             }
 
             if (answered) {
                 if (SafeExplanation.isBlank(question.explanation)) {
                     Text("پاسخ تشریحی ثبت نشده است.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    ExplanationBlock(question.explanation)
+                    ExplanationSections(question.explanation)
                 }
                 if (question.correctionNote.isNotBlank()) {
-                    Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(8.dp)) {
-                        Column(Modifier.padding(8.dp)) {
-                            Text("اصلاحیه", style = MaterialTheme.typography.labelMedium)
-                            Text(SafeExplanation.plainText(question.correctionNote), style = KianQuizType.explanation)
-                        }
-                    }
+                    CorrectionNoteCard(SafeExplanation.plainText(question.correctionNote))
                 }
             }
 
@@ -582,37 +556,6 @@ private fun PassBadges(state: StudyUiState, questionId: String) {
             )
         }
     }
-}
-
-@Composable
-private fun ExplanationBlock(raw: String) {
-    val blocks = remember(raw) { SafeExplanation.parseBlocks(raw) }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        blocks.forEach { block ->
-            when (block) {
-                is TextBlock.Paragraph -> ExplanatoryText(block.runs)
-                is TextBlock.ListItem -> Row {
-                    Text(block.marker + " ", style = KianQuizType.explanation)
-                    ExplanatoryText(block.runs, Modifier.weight(1f))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExplanatoryText(runs: List<com.kianquiz.app.domain.TextRun>, modifier: Modifier = Modifier) {
-    val annotated = androidx.compose.ui.text.buildAnnotatedString {
-        runs.forEach { run ->
-            withStyle(
-                androidx.compose.ui.text.SpanStyle(
-                    fontWeight = if (run.bold) FontWeight.Bold else FontWeight.Normal,
-                    fontStyle = if (run.italic) FontStyle.Italic else FontStyle.Normal
-                )
-            ) { append(run.text) }
-        }
-    }
-    Text(annotated, style = KianQuizType.explanation, modifier = modifier, overflow = TextOverflow.Visible)
 }
 
 

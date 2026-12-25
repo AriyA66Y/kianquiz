@@ -138,3 +138,11 @@ compileSdk 36 / targetSdk 36 / minSdk 26 / JVM target 17.
 - Tests: `FontScaleTest` (5 tests) and `BackupCodecTest` clamp check added — total 79 unit tests, 0 failures; lint 0 errors / 68 warnings; androidTest compile OK.
 - Local release build 0.0.2 (versionCode 2) signed with `~/kianquiz-release.jks` (verified: versionName 0.0.2 / versionCode 2, cert SHA-256 f8d2d9ce…d2), copied to `~/kianquiz-0.0.2-release.apk`. Not pushed to GitHub per request.
 - Still unverified on device (no device attached).
+
+## Polished answer cards (local, not pushed)
+
+- `SafeExplanation.parseSections` splits explanations on the prototype markers 💡 تحلیل بالینی / 🔍 بررسی سایر گزینه‌ها / 💎 نکتهٔ طلایی into `ExplanationSection(kind, blocks)`; marker text is stripped, unsectioned text becomes PLAIN. `parseBlocks/plainText` unchanged.
+- New `ui/common/AnswerUi.kt`: `OptionRow` (bordered rounded card with circular letter badge, SELECTED/CORRECT/WRONG/IDLE colors, optional strike button, optional chip), `OptionChip` («پاسخ درست» / «انتخاب شما»), `ExplanationSections` (plain «پاسخ تشریحی» card, titled section cards for clinical/others, golden accent card for 💎 نکتهٔ طلایی: light #FEF9C3/#EAB308/#713F12, dark #332910/#CA8A04/#FDE047, 4dp accent bar on the RTL start/right edge), `CorrectionNoteCard`.
+- Applied in Study (question card options + explanation + correction) and Exam (blind card options; review options with chips, explanation sections and correction note newly shown in review). Old inline explanation composables and unused imports removed.
+- Tests: 4 new `parseSections` tests — 83 unit tests, 0 failures; lint 0 errors / 68 warnings; androidTest compile OK.
+- Local signed release 0.0.3 (versionCode 3), cert SHA-256 f8d2d9ce…d2, copied to `~/kianquiz-0.0.3-release.apk`. Not pushed to GitHub per request.
