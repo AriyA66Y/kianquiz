@@ -27,6 +27,8 @@ import com.kianquiz.app.domain.Question
 import com.kianquiz.app.domain.SafeExplanation
 import com.kianquiz.app.domain.SortMode
 import com.kianquiz.app.domain.StatusFilter
+import com.kianquiz.app.domain.StudyHeaderMode
+import com.kianquiz.app.domain.parseStudyHeaderMode
 import com.kianquiz.app.domain.StudyOrdering
 import com.kianquiz.app.domain.TopicInfo
 import com.kianquiz.app.domain.TopicOrdering
@@ -78,7 +80,7 @@ data class StudyUiState(
     val resumeRemoved: Boolean = false,
     val highlightId: String? = null,
     val message: String? = null,
-    val revealHeaderOnScrollUp: Boolean = true,
+    val studyHeaderMode: StudyHeaderMode = StudyHeaderMode.SCROLL_UP,
     val rememberFilters: Boolean = true,
     val restoreLastPlace: Boolean = true,
     val scrollRestore: StudyScrollRestore? = null
@@ -518,7 +520,7 @@ class StudyViewModel(private val container: AppContainer) : ViewModel() {
             resumeRemoved = resumeRemoved,
             highlightId = localUi.highlightId,
             message = localUi.message,
-            revealHeaderOnScrollUp = data.settings?.revealHeaderOnScrollUp ?: true,
+            studyHeaderMode = parseStudyHeaderMode(data.settings?.studyHeaderMode),
             rememberFilters = data.settings?.rememberFilters ?: true,
             restoreLastPlace = data.settings?.restoreLastPlace ?: true,
             scrollRestore = localUi.scrollRestore

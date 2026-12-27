@@ -39,6 +39,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kianquiz.app.AppContainer
 import com.kianquiz.app.domain.ALLOWED_PAGE_SIZES
 import com.kianquiz.app.domain.FontScale
+import com.kianquiz.app.domain.StudyHeaderMode
+import com.kianquiz.app.domain.parseStudyHeaderMode
 import com.kianquiz.app.domain.ThemeMode
 import com.kianquiz.app.ui.AppViewModel
 import com.kianquiz.app.ui.common.EmptyState
@@ -187,11 +189,25 @@ fun SettingsScreen(
                     if (studySettings == null) {
                         Text("در حال بارگذاری…")
                     } else {
-                        SettingSwitchRow(
-                            title = "باز شدن سربرگ با اسکرول به بالا",
-                            description = "وقتی در فهرست سوالات به بالا اسکرول کنید، سربرگ (دورها، جست‌وجو، فیلترها، مرتب‌سازی و صفحه‌ها) دوباره ظاهر می‌شود.",
-                            checked = studySettings.revealHeaderOnScrollUp,
-                            onCheckedChange = vm::setRevealHeaderOnScrollUp
+                        val headerMode = parseStudyHeaderMode(studySettings.studyHeaderMode)
+                        Text("سربرگ مطالعه (دورها، جست‌وجو، فیلترها، مرتب‌سازی و صفحه‌ها)", style = MaterialTheme.typography.labelMedium)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            StudyHeaderMode.entries.forEach { mode ->
+                                FilterChip(
+                                    selected = headerMode == mode,
+                                    onClick = { vm.setStudyHeaderMode(mode) },
+                                    label = { Text(studyHeaderModeLabel(mode)) }
+                                )
+                            }
+                        }
+                        Text(
+                            when (headerMode) {
+                                StudyHeaderMode.OFF -> "سربرگ فقط در بالای فهرست سوالات دیده می‌شود."
+                                StudyHeaderMode.SCROLL_UP -> "وقتی در فهرست به اندازهٔ کافی به بالا اسکرول کنید، سربرگ دوباره ظاهر می‌شود و با اسکرول به پایین مخفی می‌شود."
+                                StudyHeaderMode.MANUAL -> "یک دکمهٔ کوچک همیشه بالای صفحه است؛ با آن سربرگ را دستی باز و بسته کنید."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         SettingSwitchRow(
                             title = "یادآوری فیلترها و انتخاب‌ها پس از بستن برنامه",
@@ -329,4 +345,10 @@ private fun SettingSwitchRow(
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
+}
+
+private fun studyHeaderModeLabel(mode: StudyHeaderMode): String = when (mode) {
+    StudyHeaderMode.OFF -> "خاموش"
+    StudyHeaderMode.SCROLL_UP -> "خودکار (اسکرول به بالا)"
+    StudyHeaderMode.MANUAL -> "دستی (دکمهٔ بالا)"
 }

@@ -34,8 +34,11 @@ data class ProfileSettingsEntity(
     val topicOrder: String = "",
     @ColumnInfo(defaultValue = "100")
     val fontScale: Int = 100,
+    /** Legacy switch from schema v4, superseded by [studyHeaderMode]. Kept for migration compatibility. */
     @ColumnInfo(defaultValue = "1")
     val revealHeaderOnScrollUp: Boolean = true,
+    @ColumnInfo(defaultValue = "'SCROLL_UP'")
+    val studyHeaderMode: String = "SCROLL_UP",
     @ColumnInfo(defaultValue = "1")
     val rememberFilters: Boolean = true,
     @ColumnInfo(defaultValue = "1")

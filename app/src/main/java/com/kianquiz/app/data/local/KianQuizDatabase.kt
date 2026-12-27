@@ -23,7 +23,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ExamDraftEntity::class,
         ExamResultEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -60,9 +60,17 @@ abstract class KianQuizDatabase : RoomDatabase() {
             }
         }
 
+        /** Replaces the boolean header switch with a three-state mode (off / scroll-up / manual). */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE profile_settings ADD COLUMN studyHeaderMode TEXT NOT NULL DEFAULT 'SCROLL_UP'")
+                db.execSQL("UPDATE profile_settings SET studyHeaderMode = CASE WHEN revealHeaderOnScrollUp = 1 THEN 'SCROLL_UP' ELSE 'OFF' END")
+            }
+        }
+
         fun build(context: Context): KianQuizDatabase =
             Room.databaseBuilder(context, KianQuizDatabase::class.java, "kianquiz.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
     }
 }

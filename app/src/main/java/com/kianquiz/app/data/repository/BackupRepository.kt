@@ -74,6 +74,7 @@ class BackupRepository(private val db: KianQuizDatabase) {
                         topicOrder = TopicPreferences.decodeOrder(settings.topicOrder),
                         fontScale = settings.fontScale,
                         revealHeaderOnScrollUp = settings.revealHeaderOnScrollUp,
+                        studyHeaderMode = settings.studyHeaderMode,
                         rememberFilters = settings.rememberFilters,
                         restoreLastPlace = settings.restoreLastPlace,
                         studyState = settings.studyState
@@ -146,6 +147,7 @@ class BackupRepository(private val db: KianQuizDatabase) {
                     topicOrder = TopicPreferences.encodeOrder(settings.topicOrder),
                     fontScale = settings.fontScale,
                     revealHeaderOnScrollUp = settings.revealHeaderOnScrollUp,
+                    studyHeaderMode = settings.studyHeaderMode,
                     rememberFilters = settings.rememberFilters,
                     restoreLastPlace = settings.restoreLastPlace,
                     studyState = settings.studyState

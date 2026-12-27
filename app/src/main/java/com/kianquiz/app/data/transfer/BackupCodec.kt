@@ -7,6 +7,7 @@ import com.kianquiz.app.domain.FontScale
 import com.kianquiz.app.domain.MAX_PASSES
 import com.kianquiz.app.domain.MIN_PASSES
 import com.kianquiz.app.domain.SortMode
+import com.kianquiz.app.domain.StudyHeaderMode
 import com.kianquiz.app.domain.ThemeMode
 import kotlinx.serialization.json.Json
 
@@ -99,6 +100,8 @@ object BackupCodec {
         topicSortMode = TopicPreferences.decodeMode(settings.topicSortMode).name,
         topicOrder = settings.topicOrder.filter { it.isNotBlank() }.distinct(),
         fontScale = FontScale.clamp(settings.fontScale),
-        studyState = if (StudyPreferences.decode(settings.studyState) != null) settings.studyState else ""
+        studyState = if (StudyPreferences.decode(settings.studyState) != null) settings.studyState else "",
+        studyHeaderMode = runCatching { StudyHeaderMode.valueOf(settings.studyHeaderMode) }.getOrNull()?.name
+            ?: if (settings.revealHeaderOnScrollUp) StudyHeaderMode.SCROLL_UP.name else StudyHeaderMode.OFF.name
     )
 }

@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,6 +37,8 @@ import androidx.compose.material.icons.automirrored.filled.Note
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material3.Checkbox
 import androidx.compose.material.icons.filled.Restore
@@ -64,6 +68,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -76,6 +81,7 @@ import com.kianquiz.app.domain.Question
 import com.kianquiz.app.domain.SafeExplanation
 import com.kianquiz.app.domain.SortMode
 import com.kianquiz.app.domain.StatusFilter
+import com.kianquiz.app.domain.StudyHeaderMode
 import com.kianquiz.app.domain.TopicSortMode
 import com.kianquiz.app.domain.effectiveStatus
 import com.kianquiz.app.domain.isAnswered
@@ -128,7 +134,18 @@ fun StudyScreen(
     var printOpen by remember { mutableStateOf(false) }
     var statsOpen by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    var floatingHeaderVisible by remember { mutableStateOf(false) }
+    val headerMode = state.studyHeaderMode
+    var autoHeaderVisible by remember { mutableStateOf(false) }
+    var manualHeaderOpen by remember { mutableStateOf(false) }
+    val headerOverlayVisible = when (headerMode) {
+        StudyHeaderMode.SCROLL_UP -> autoHeaderVisible
+        StudyHeaderMode.MANUAL -> manualHeaderOpen
+        StudyHeaderMode.OFF -> false
+    }
+    LaunchedEffect(headerMode) {
+        autoHeaderVisible = false
+        manualHeaderOpen = false
+    }
 
     LaunchedEffect(state.highlightId, state.pageItems) {
         val id = state.highlightId ?: return@LaunchedEffect
@@ -156,28 +173,34 @@ fun StudyScreen(
             }
     }
 
-    // Optional (setting): bring the header back when scrolling up.
-    LaunchedEffect(listState, state.revealHeaderOnScrollUp) {
-        if (!state.revealHeaderOnScrollUp) {
-            floatingHeaderVisible = false
-            return@LaunchedEffect
-        }
-        var prevIndex = listState.firstVisibleItemIndex
-        var prevOffset = listState.firstVisibleItemScrollOffset
+    // Automatic mode: reveal the header only after a meaningful upward scroll (~120dp) and
+    // hide it again after scrolling down (~60dp). Tiny scroll movements do not trigger it.
+    val density = LocalDensity.current
+    LaunchedEffect(listState, headerMode, density) {
+        if (headerMode != StudyHeaderMode.SCROLL_UP) return@LaunchedEffect
+        val showThreshold = with(density) { 120.dp.toPx() }
+        val hideThreshold = with(density) { 60.dp.toPx() }
+        val itemStep = with(density) { 480.dp.toPx() }
+        var prevVirtual = listState.firstVisibleItemIndex * itemStep + listState.firstVisibleItemScrollOffset
+        var accumulated = 0f
         snapshotFlow {
             Triple(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, listState.isScrollInProgress)
         }.collect { (index, offset, scrolling) ->
-            val movedUp = index < prevIndex || (index == prevIndex && offset < prevOffset)
-            val movedDown = index > prevIndex || (index == prevIndex && offset > prevOffset)
-            if (scrolling) {
-                when {
-                    index == 0 -> floatingHeaderVisible = false
-                    movedUp -> floatingHeaderVisible = true
-                    movedDown -> floatingHeaderVisible = false
+            val virtual = index * itemStep + offset
+            val delta = prevVirtual - virtual
+            prevVirtual = virtual
+            if (index == 0) {
+                autoHeaderVisible = false
+                accumulated = 0f
+            } else if (scrolling) {
+                if (delta > 0f) {
+                    accumulated = accumulated.coerceAtLeast(0f) + delta
+                    if (accumulated >= showThreshold) autoHeaderVisible = true
+                } else if (delta < 0f) {
+                    accumulated = accumulated.coerceAtMost(0f) + delta
+                    if (accumulated <= -hideThreshold) autoHeaderVisible = false
                 }
             }
-            prevIndex = index
-            prevOffset = offset
         }
     }
 
@@ -220,7 +243,7 @@ fun StudyScreen(
         }
 
         AnimatedVisibility(
-            visible = floatingHeaderVisible,
+            visible = headerOverlayVisible,
             modifier = Modifier.align(Alignment.TopCenter),
             enter = slideInVertically { -it } + fadeIn(),
             exit = slideOutVertically { -it } + fadeOut()
@@ -231,16 +254,48 @@ fun StudyScreen(
                 shadowElevation = 8.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                StudyHeaderPanel(
-                    state = state,
-                    vm = vm,
-                    statsOpen = statsOpen,
-                    onToggleStats = { statsOpen = !statsOpen },
-                    onOpenFilters = { filterOpen = true },
-                    onOpenPrint = { printOpen = true },
-                    onResetRequest = { resetConfirm = true },
-                    onRemovePassRequest = { pass -> removePassConfirm = pass }
-                )
+                Column {
+                    if (headerMode == StudyHeaderMode.MANUAL) {
+                        Spacer(Modifier.fillMaxWidth().height(44.dp))
+                    }
+                    StudyHeaderPanel(
+                        state = state,
+                        vm = vm,
+                        statsOpen = statsOpen,
+                        onToggleStats = { statsOpen = !statsOpen },
+                        onOpenFilters = { filterOpen = true },
+                        onOpenPrint = { printOpen = true },
+                        onResetRequest = { resetConfirm = true },
+                        onRemovePassRequest = { pass -> removePassConfirm = pass }
+                    )
+                }
+            }
+        }
+
+        if (headerMode == StudyHeaderMode.MANUAL) {
+            Surface(
+                onClick = { manualHeaderOpen = !manualHeaderOpen },
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                tonalElevation = 2.dp,
+                shadowElevation = 3.dp,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Icon(
+                        if (manualHeaderOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        if (manualHeaderOpen) "بستن سربرگ" else "باز کردن سربرگ",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
             }
         }
 

@@ -47,6 +47,8 @@ data class BackupSettings(
     val topicOrder: List<String> = emptyList(),
     val fontScale: Int = 100,
     val revealHeaderOnScrollUp: Boolean = true,
+    /** Blank in older backups; derived from [revealHeaderOnScrollUp] when clamped. */
+    val studyHeaderMode: String = "",
     val rememberFilters: Boolean = true,
     val restoreLastPlace: Boolean = true,
     val studyState: String = ""

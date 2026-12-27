@@ -156,3 +156,13 @@ compileSdk 36 / targetSdk 36 / minSdk 26 / JVM target 17.
 - Tests: `StudyPreferencesTest` (4) + 2 backup tests — 89 unit tests, 0 failures; lint 0 errors / 68 warnings; androidTest compile OK.
 - Local signed release 0.0.4 (versionCode 4), cert SHA-256 f8d2d9ce…d2, copied to `~/kianquiz-0.0.4-release.apk`. Not pushed yet.
 - Unverified on device (no device attached): scroll-up reveal feel, restore after force-stop/reopen, v3→v4 migration on existing install.
+
+## Header reveal modes + scroll threshold (0.0.5)
+
+- `domain.StudyHeaderMode { OFF, SCROLL_UP, MANUAL }` + `parseStudyHeaderMode` (safe default SCROLL_UP).
+- Room **v5** (`MIGRATION_4_5`): new `profile_settings.studyHeaderMode TEXT NOT NULL DEFAULT 'SCROLL_UP'`, backfilled from the legacy `revealHeaderOnScrollUp` boolean (1→SCROLL_UP, 0→OFF). Legacy column kept in the entity for compatibility; schema `5.json` exported.
+- Backups: optional `studyHeaderMode` (blank in older backups → derived from `revealHeaderOnScrollUp`).
+- Settings: «سربرگ مطالعه» chips (خاموش / خودکار (اسکرول به بالا) / دستی (دکمهٔ بالا)) with a description per mode; `SettingsViewModel.setStudyHeaderMode`.
+- StudyScreen: auto mode now needs ~120dp accumulated upward scroll to reveal the header (resets on downward movement; hides after ~60dp downward) instead of reacting to the tiniest scroll; item boundaries weighted by a 480dp step heuristic. Manual mode shows a small always-visible pill at top («باز کردن سربرگ» / «بستن سربرگ») that toggles the floating header; overlay reserves 44dp at the top for the pill.
+- Tests: 2 new backup/mode tests — 91 unit tests, 0 failures; lint 0 errors / 68 warnings; androidTest compile OK.
+- Local signed release 0.0.5 (versionCode 5), cert f8d2d9ce…d2, `~/kianquiz-0.0.5-release.apk`. Not pushed.

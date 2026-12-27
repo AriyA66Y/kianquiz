@@ -38,6 +38,12 @@ enum class StatusFilter { ALL, UNANSWERED, WRONG, FLAGGED, HAS_NOTE, PREV_WEAK, 
 
 enum class ThemeMode { LIGHT, DARK, SYSTEM }
 
+/** How the study header can be revealed after scrolling away: off, automatic (scroll up) or manual (top button). */
+enum class StudyHeaderMode { OFF, SCROLL_UP, MANUAL }
+
+fun parseStudyHeaderMode(raw: String?): StudyHeaderMode =
+    runCatching { StudyHeaderMode.valueOf(raw ?: "") }.getOrDefault(StudyHeaderMode.SCROLL_UP)
+
 const val DEFAULT_PASS_COUNT = 3
 const val MIN_PASSES = 1
 const val MAX_PASSES = 15

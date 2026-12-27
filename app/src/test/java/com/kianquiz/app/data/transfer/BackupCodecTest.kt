@@ -96,4 +96,19 @@ class BackupCodecTest {
         org.junit.Assert.assertTrue(clamped.rememberFilters)
         org.junit.Assert.assertTrue(clamped.restoreLastPlace)
     }
+
+    @Test fun headerModeClampsAndFallsBackToLegacySwitch() {
+        assertEquals("MANUAL", BackupCodec.clampedSettings(BackupSettings(studyHeaderMode = "MANUAL")).studyHeaderMode)
+        assertEquals("SCROLL_UP", BackupCodec.clampedSettings(BackupSettings(studyHeaderMode = "nope")).studyHeaderMode)
+        // Older backups without studyHeaderMode derive it from the legacy boolean switch.
+        assertEquals("OFF", BackupCodec.clampedSettings(BackupSettings(revealHeaderOnScrollUp = false)).studyHeaderMode)
+        assertEquals("SCROLL_UP", BackupCodec.clampedSettings(BackupSettings(revealHeaderOnScrollUp = true)).studyHeaderMode)
+    }
+
+    @Test fun headerModeParsesWithSafeDefault() {
+        assertEquals(com.kianquiz.app.domain.StudyHeaderMode.SCROLL_UP, com.kianquiz.app.domain.parseStudyHeaderMode(null))
+        assertEquals(com.kianquiz.app.domain.StudyHeaderMode.SCROLL_UP, com.kianquiz.app.domain.parseStudyHeaderMode("bogus"))
+        assertEquals(com.kianquiz.app.domain.StudyHeaderMode.OFF, com.kianquiz.app.domain.parseStudyHeaderMode("OFF"))
+        assertEquals(com.kianquiz.app.domain.StudyHeaderMode.MANUAL, com.kianquiz.app.domain.parseStudyHeaderMode("MANUAL"))
+    }
 }

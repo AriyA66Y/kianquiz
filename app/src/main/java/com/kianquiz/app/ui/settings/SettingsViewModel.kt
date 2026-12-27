@@ -26,6 +26,7 @@ import com.kianquiz.app.data.transfer.QuestionImportCodec
 import com.kianquiz.app.domain.ALLOWED_PAGE_SIZES
 import com.kianquiz.app.domain.Digits
 import com.kianquiz.app.domain.FontScale
+import com.kianquiz.app.domain.StudyHeaderMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -137,7 +138,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setDefaultTopic(topic: String) = updateSettings { it.copy(defaultTopic = topic.ifBlank { "عمومی" }) }
     fun setAutoNumber(enabled: Boolean) = updateSettings { it.copy(autoNumberIds = enabled) }
     fun setFontScale(percent: Int) = updateSettings { it.copy(fontScale = FontScale.clamp(percent)) }
-    fun setRevealHeaderOnScrollUp(enabled: Boolean) = updateSettings { it.copy(revealHeaderOnScrollUp = enabled) }
+    fun setStudyHeaderMode(mode: StudyHeaderMode) = updateSettings { it.copy(studyHeaderMode = mode.name) }
     fun setRememberFilters(enabled: Boolean) = updateSettings { it.copy(rememberFilters = enabled) }
     fun setRestoreLastPlace(enabled: Boolean) = updateSettings { it.copy(restoreLastPlace = enabled) }
 
