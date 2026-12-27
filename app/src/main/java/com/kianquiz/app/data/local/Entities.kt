@@ -33,7 +33,15 @@ data class ProfileSettingsEntity(
     @ColumnInfo(defaultValue = "''")
     val topicOrder: String = "",
     @ColumnInfo(defaultValue = "100")
-    val fontScale: Int = 100
+    val fontScale: Int = 100,
+    @ColumnInfo(defaultValue = "1")
+    val revealHeaderOnScrollUp: Boolean = true,
+    @ColumnInfo(defaultValue = "1")
+    val rememberFilters: Boolean = true,
+    @ColumnInfo(defaultValue = "1")
+    val restoreLastPlace: Boolean = true,
+    @ColumnInfo(defaultValue = "''")
+    val studyState: String = ""
 )
 
 @Entity(tableName = "app_state")

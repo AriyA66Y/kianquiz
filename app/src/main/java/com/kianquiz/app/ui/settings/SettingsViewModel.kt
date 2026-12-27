@@ -137,6 +137,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setDefaultTopic(topic: String) = updateSettings { it.copy(defaultTopic = topic.ifBlank { "عمومی" }) }
     fun setAutoNumber(enabled: Boolean) = updateSettings { it.copy(autoNumberIds = enabled) }
     fun setFontScale(percent: Int) = updateSettings { it.copy(fontScale = FontScale.clamp(percent)) }
+    fun setRevealHeaderOnScrollUp(enabled: Boolean) = updateSettings { it.copy(revealHeaderOnScrollUp = enabled) }
+    fun setRememberFilters(enabled: Boolean) = updateSettings { it.copy(rememberFilters = enabled) }
+    fun setRestoreLastPlace(enabled: Boolean) = updateSettings { it.copy(restoreLastPlace = enabled) }
 
     private fun updateSettings(transform: (ProfileSettingsEntity) -> ProfileSettingsEntity) {
         val id = profileIdFlow.value ?: return

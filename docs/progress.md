@@ -146,3 +146,13 @@ compileSdk 36 / targetSdk 36 / minSdk 26 / JVM target 17.
 - Applied in Study (question card options + explanation + correction) and Exam (blind card options; review options with chips, explanation sections and correction note newly shown in review). Old inline explanation composables and unused imports removed.
 - Tests: 4 new `parseSections` tests — 83 unit tests, 0 failures; lint 0 errors / 68 warnings; androidTest compile OK.
 - Local signed release 0.0.3 (versionCode 3), cert SHA-256 f8d2d9ce…d2, copied to `~/kianquiz-0.0.3-release.apk`. Not pushed to GitHub per request.
+
+## Study header reveal + remembered filters/position (0.0.4)
+
+- New per-profile settings in `profile_settings` (Room **v4**, `MIGRATION_3_4`): `revealHeaderOnScrollUp` (default true), `rememberFilters` (default true), `restoreLastPlace` (default true), `studyState` (JSON, default '') — schema `4.json` exported. All three round-trip in native backups (optional fields, old backups stay valid; invalid `studyState` is dropped on restore).
+- Settings screen: new «صفحهٔ مطالعه» card with three switches (SettingSwitchRow) + `SettingsViewModel.setRevealHeaderOnScrollUp/setRememberFilters/setRestoreLastPlace`.
+- `StudyViewModel`: on first data per profile seeds filters/page from `StudyPreferences` (`RememberedStudyState`: search, topics, source, status, page, anchorQuestionId, anchorOffset) when the toggles are on; emits a one-shot `StudyScrollRestore` when `restoreLastPlace` and an anchor exist. Filter/page mutators and `resumeLast` persist (debounced 250 ms); `saveScrollPosition(firstVisibleIndex, offset)` persists anchor after 350 ms of scroll settle, ignored while a restore request is pending or when `restoreLastPlace` is off.
+- `StudyScreen`: header extracted to `StudyHeaderPanel`; wrapped in a `Box` with `AnimatedVisibility` floating header that slides in when the user scrolls up while not at the top and hides on scroll down / at top (only when `revealHeaderOnScrollUp`), scroll-position restore `LaunchedEffect` (scrollToItem anchor+1, offset), snapshotFlow scroll tracking, message banner now an overlay drawn above the list.
+- Tests: `StudyPreferencesTest` (4) + 2 backup tests — 89 unit tests, 0 failures; lint 0 errors / 68 warnings; androidTest compile OK.
+- Local signed release 0.0.4 (versionCode 4), cert SHA-256 f8d2d9ce…d2, copied to `~/kianquiz-0.0.4-release.apk`. Not pushed yet.
+- Unverified on device (no device attached): scroll-up reveal feel, restore after force-stop/reopen, v3→v4 migration on existing install.

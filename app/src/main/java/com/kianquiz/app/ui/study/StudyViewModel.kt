@@ -13,6 +13,8 @@ import com.kianquiz.app.data.local.PassEntryEntity
 import com.kianquiz.app.data.local.ProfileSettingsEntity
 import com.kianquiz.app.data.local.QuestionEntity
 import com.kianquiz.app.data.local.ShuffleOrderEntity
+import com.kianquiz.app.data.repository.RememberedStudyState
+import com.kianquiz.app.data.repository.StudyPreferences
 import com.kianquiz.app.data.repository.TopicPreferences
 import com.kianquiz.app.data.repository.toDomain
 import com.kianquiz.app.data.repository.toTopicInfos
@@ -29,6 +31,8 @@ import com.kianquiz.app.domain.StudyOrdering
 import com.kianquiz.app.domain.TopicInfo
 import com.kianquiz.app.domain.TopicOrdering
 import com.kianquiz.app.domain.TopicSortMode
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -41,6 +45,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.math.ceil
 
 data class TopicStat(val correct: Int, val answered: Int, val total: Int)
+
+/** One-shot request to scroll the study list back to a remembered anchor after reopening. */
+data class StudyScrollRestore(val requestId: Long, val anchorQuestionId: String, val offset: Int)
 
 data class StudyUiState(
     val profileId: String? = null,
@@ -70,7 +77,11 @@ data class StudyUiState(
     val lastQuestionId: String? = null,
     val resumeRemoved: Boolean = false,
     val highlightId: String? = null,
-    val message: String? = null
+    val message: String? = null,
+    val revealHeaderOnScrollUp: Boolean = true,
+    val rememberFilters: Boolean = true,
+    val restoreLastPlace: Boolean = true,
+    val scrollRestore: StudyScrollRestore? = null
 ) {
     val noBank: Boolean get() = !loading && questions.isEmpty()
     val noMatch: Boolean get() = !loading && questions.isNotEmpty() && visible.isEmpty()
@@ -85,7 +96,11 @@ class StudyViewModel(private val container: AppContainer) : ViewModel() {
         val noteDrafts: Map<String, String> = emptyMap(),
         val highlightId: String? = null,
         val message: String? = null,
-        val resumeRemovedDismissed: Boolean = false
+        val resumeRemovedDismissed: Boolean = false,
+        val seeded: Boolean = false,
+        val scrollRestore: StudyScrollRestore? = null,
+        val anchorQuestionId: String? = null,
+        val anchorOffset: Int = 0
     )
 
     private data class StudyData(
@@ -126,11 +141,41 @@ class StudyViewModel(private val container: AppContainer) : ViewModel() {
 
     val state: StateFlow<StudyUiState> = output
 
+    private var persistJob: Job? = null
+    private var requestCounter = 0L
+
     init {
         viewModelScope.launch {
             combine(profileIdFlow, local, dataFlow) { profileId, localUi, data ->
-                buildState(profileId, localUi, data)
-            }.collect { output.value = it }
+                Triple(profileId, localUi, data)
+            }.collect { (profileId, localUi, data) ->
+                if (profileId != null && data != null && !localUi.seeded) {
+                    // First data for this profile: seed filters/page/scroll from the remembered
+                    // study state, respecting the per-profile settings.
+                    val settings = data.settings
+                    val remembered = if (settings != null && (settings.rememberFilters || settings.restoreLastPlace)) {
+                        StudyPreferences.decode(settings.studyState)
+                    } else null
+                    val applyFilters = settings?.rememberFilters != false && remembered != null
+                    val seedFilters = if (applyFilters) StudyPreferences.toFilters(remembered!!) else FilterCriteria()
+                    val seedPage = if (applyFilters) remembered!!.page.coerceAtLeast(1) else 1
+                    val restore = if (settings?.restoreLastPlace == true && remembered?.anchorQuestionId != null) {
+                        StudyScrollRestore(requestCounter++, remembered.anchorQuestionId, remembered.anchorOffset.coerceAtLeast(0))
+                    } else null
+                    local.update {
+                        it.copy(
+                            seeded = true,
+                            filters = seedFilters,
+                            page = seedPage,
+                            scrollRestore = restore,
+                            anchorQuestionId = remembered?.anchorQuestionId,
+                            anchorOffset = remembered?.anchorOffset ?: 0
+                        )
+                    }
+                    return@collect
+                }
+                output.value = buildState(profileId, localUi, data)
+            }
         }
     }
 
@@ -149,23 +194,86 @@ class StudyViewModel(private val container: AppContainer) : ViewModel() {
 
     fun dismissResumeRemoved() = local.update { it.copy(resumeRemovedDismissed = true) }
 
-    fun setFilters(filters: FilterCriteria) = local.update { it.copy(filters = filters, page = 1) }
-
-    fun setSearch(text: String) = local.update { it.copy(filters = it.filters.copy(search = text), page = 1) }
-
-    fun toggleTopic(topic: String) = local.update {
-        val topics = it.filters.topics.toMutableSet()
-        if (!topics.add(topic)) topics.remove(topic)
-        it.copy(filters = it.filters.copy(topics = topics), page = 1)
+    fun setFilters(filters: FilterCriteria) {
+        local.update { it.copy(filters = filters, page = 1) }
+        persistStudyState()
     }
 
-    fun setSource(source: String?) = local.update { it.copy(filters = it.filters.copy(source = source), page = 1) }
+    fun setSearch(text: String) {
+        local.update { it.copy(filters = it.filters.copy(search = text), page = 1) }
+        persistStudyState()
+    }
 
-    fun setStatus(status: StatusFilter) = local.update { it.copy(filters = it.filters.copy(status = status), page = 1) }
+    fun toggleTopic(topic: String) {
+        local.update {
+            val topics = it.filters.topics.toMutableSet()
+            if (!topics.add(topic)) topics.remove(topic)
+            it.copy(filters = it.filters.copy(topics = topics), page = 1)
+        }
+        persistStudyState()
+    }
 
-    fun clearFilters() = local.update { it.copy(filters = FilterCriteria(), page = 1) }
+    fun setSource(source: String?) {
+        local.update { it.copy(filters = it.filters.copy(source = source), page = 1) }
+        persistStudyState()
+    }
 
-    fun setPage(page: Int) = local.update { it.copy(page = page.coerceAtLeast(1)) }
+    fun setStatus(status: StatusFilter) {
+        local.update { it.copy(filters = it.filters.copy(status = status), page = 1) }
+        persistStudyState()
+    }
+
+    fun clearFilters() {
+        local.update { it.copy(filters = FilterCriteria(), page = 1) }
+        persistStudyState()
+    }
+
+    fun setPage(page: Int) {
+        local.update { it.copy(page = page.coerceAtLeast(1)) }
+        persistStudyState()
+    }
+
+    /** Called by the list after scroll settles: remembers the first visible page item and offset. */
+    fun saveScrollPosition(firstVisibleItemIndex: Int, offset: Int) {
+        val profileId = profileIdFlow.value ?: return
+        val current = local.value
+        // Do not overwrite a pending restore request before the list has jumped to it.
+        if (current.scrollRestore != null) return
+        if (!output.value.restoreLastPlace) return
+        val anchorId = if (firstVisibleItemIndex <= 0) null else output.value.pageItems.getOrNull(firstVisibleItemIndex - 1)?.id
+        val anchorOffset = if (firstVisibleItemIndex <= 0) 0 else offset.coerceAtLeast(0)
+        if (current.anchorQuestionId == anchorId && current.anchorOffset == anchorOffset) return
+        local.update { it.copy(anchorQuestionId = anchorId, anchorOffset = anchorOffset) }
+        persistStudyState(profileId)
+    }
+
+    fun consumeScrollRestore() {
+        if (local.value.scrollRestore != null) local.update { it.copy(scrollRestore = null) }
+    }
+
+    /** Debounced write of the current filters/page/scroll anchor into profile_settings.studyState. */
+    private fun persistStudyState(profileId: String? = profileIdFlow.value) {
+        val id = profileId ?: return
+        val localUi = local.value
+        if (!localUi.seeded) return
+        persistJob?.cancel()
+        persistJob = viewModelScope.launch {
+            delay(250)
+            val dto = RememberedStudyState(
+                search = localUi.filters.search,
+                topics = localUi.filters.topics.toList(),
+                source = localUi.filters.source,
+                status = localUi.filters.status.name,
+                page = localUi.page.coerceAtLeast(1),
+                anchorQuestionId = localUi.anchorQuestionId,
+                anchorOffset = localUi.anchorOffset
+            )
+            container.profileRepository.updateSettings(id) { settings ->
+                if (!settings.rememberFilters && !settings.restoreLastPlace) settings
+                else settings.copy(studyState = StudyPreferences.encode(dto))
+            }
+        }
+    }
     fun setTopicSortMode(mode: TopicSortMode) {
         val profileId = profileIdFlow.value ?: return
         val currentOrder = output.value.topicInfos.map { it.name }
@@ -315,6 +423,7 @@ class StudyViewModel(private val container: AppContainer) : ViewModel() {
         val size = s.pageSize
         val page = if (size > 0) index / size + 1 else 1
         local.update { it.copy(filters = adjustedFilters, page = page, highlightId = target) }
+        persistStudyState()
     }
 
     fun clearHighlight() = local.update { it.copy(highlightId = null) }
@@ -408,7 +517,11 @@ class StudyViewModel(private val container: AppContainer) : ViewModel() {
             lastQuestionId = lastId,
             resumeRemoved = resumeRemoved,
             highlightId = localUi.highlightId,
-            message = localUi.message
+            message = localUi.message,
+            revealHeaderOnScrollUp = data.settings?.revealHeaderOnScrollUp ?: true,
+            rememberFilters = data.settings?.rememberFilters ?: true,
+            restoreLastPlace = data.settings?.restoreLastPlace ?: true,
+            scrollRestore = localUi.scrollRestore
         )
     }
 }

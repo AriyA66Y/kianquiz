@@ -23,7 +23,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ExamDraftEntity::class,
         ExamResultEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -50,9 +50,19 @@ abstract class KianQuizDatabase : RoomDatabase() {
             }
         }
 
+        /** Adds study-screen preferences (header reveal, remembered filters, restore position). */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE profile_settings ADD COLUMN revealHeaderOnScrollUp INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE profile_settings ADD COLUMN rememberFilters INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE profile_settings ADD COLUMN restoreLastPlace INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE profile_settings ADD COLUMN studyState TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun build(context: Context): KianQuizDatabase =
             Room.databaseBuilder(context, KianQuizDatabase::class.java, "kianquiz.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }

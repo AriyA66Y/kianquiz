@@ -1,5 +1,6 @@
 package com.kianquiz.app.data.transfer
 
+import com.kianquiz.app.data.repository.StudyPreferences
 import com.kianquiz.app.data.repository.TopicPreferences
 import com.kianquiz.app.domain.ALLOWED_PAGE_SIZES
 import com.kianquiz.app.domain.FontScale
@@ -97,6 +98,7 @@ object BackupCodec {
         theme = runCatching { ThemeMode.valueOf(settings.theme) }.getOrDefault(ThemeMode.SYSTEM).name,
         topicSortMode = TopicPreferences.decodeMode(settings.topicSortMode).name,
         topicOrder = settings.topicOrder.filter { it.isNotBlank() }.distinct(),
-        fontScale = FontScale.clamp(settings.fontScale)
+        fontScale = FontScale.clamp(settings.fontScale),
+        studyState = if (StudyPreferences.decode(settings.studyState) != null) settings.studyState else ""
     )
 }

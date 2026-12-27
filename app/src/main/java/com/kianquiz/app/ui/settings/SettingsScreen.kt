@@ -182,6 +182,37 @@ fun SettingsScreen(
         item {
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("صفحهٔ مطالعه", style = MaterialTheme.typography.titleSmall)
+                    val studySettings = state.settings
+                    if (studySettings == null) {
+                        Text("در حال بارگذاری…")
+                    } else {
+                        SettingSwitchRow(
+                            title = "باز شدن سربرگ با اسکرول به بالا",
+                            description = "وقتی در فهرست سوالات به بالا اسکرول کنید، سربرگ (دورها، جست‌وجو، فیلترها، مرتب‌سازی و صفحه‌ها) دوباره ظاهر می‌شود.",
+                            checked = studySettings.revealHeaderOnScrollUp,
+                            onCheckedChange = vm::setRevealHeaderOnScrollUp
+                        )
+                        SettingSwitchRow(
+                            title = "یادآوری فیلترها و انتخاب‌ها پس از بستن برنامه",
+                            description = "مبحث‌های انتخابی، منبع، وضعیت، متن جست‌وجو و شمارهٔ صفحه نگه داشته می‌شود.",
+                            checked = studySettings.rememberFilters,
+                            onCheckedChange = vm::setRememberFilters
+                        )
+                        SettingSwitchRow(
+                            title = "بازگشت به همان جای مطالعه",
+                            description = "پس از بستن کامل و باز کردن دوبارهٔ برنامه، صفحهٔ مطالعه همان سوال و همان موقعیت اسکرول را نشان می‌دهد.",
+                            checked = studySettings.restoreLastPlace,
+                            onCheckedChange = vm::setRestoreLastPlace
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Card {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("پشتیبان‌گیری و انتقال", style = MaterialTheme.typography.titleSmall)
                     Text(
                         "فایل‌های پشتیبان شامل یادداشت‌های شخصی هستند و به‌صورت خوانا ذخیره می‌شوند. خروجی «سوالات» فقط بانک را دارد و هیچ سابقه‌ای ندارد.",
@@ -281,5 +312,21 @@ fun SettingsScreen(
             confirmButton = { TextButton(onClick = vm::confirmLegacyRestore, enabled = p.canRestore) { Text("جایگزینی سوابق") } },
             dismissButton = { TextButton(onClick = vm::clearLegacyPreview) { Text("انصراف") } }
         )
+    }
+}
+
+@Composable
+private fun SettingSwitchRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

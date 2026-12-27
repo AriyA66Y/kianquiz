@@ -1,5 +1,7 @@
 package com.kianquiz.app.data.transfer
 
+import com.kianquiz.app.data.repository.RememberedStudyState
+import com.kianquiz.app.data.repository.StudyPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -80,5 +82,18 @@ class BackupCodecTest {
         assertEquals("ORIGINAL", clamped.sortMode)
         assertEquals("SYSTEM", clamped.theme)
         assertEquals(com.kianquiz.app.domain.FontScale.MAX, clamped.fontScale)
+    }
+
+    @Test fun studyStateIsKeptOnlyWhenValid() {
+        val valid = StudyPreferences.encode(RememberedStudyState(page = 2, topics = listOf("قلب")))
+        assertEquals(valid, BackupCodec.clampedSettings(BackupSettings(studyState = valid)).studyState)
+        assertEquals("", BackupCodec.clampedSettings(BackupSettings(studyState = "not-json")).studyState)
+    }
+
+    @Test fun studySettingsDefaultsAreBackwardCompatible() {
+        val clamped = BackupCodec.clampedSettings(BackupSettings())
+        org.junit.Assert.assertTrue(clamped.revealHeaderOnScrollUp)
+        org.junit.Assert.assertTrue(clamped.rememberFilters)
+        org.junit.Assert.assertTrue(clamped.restoreLastPlace)
     }
 }

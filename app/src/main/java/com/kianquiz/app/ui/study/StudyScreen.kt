@@ -3,6 +3,11 @@ package com.kianquiz.app.ui.study
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -55,6 +60,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -87,6 +93,8 @@ import com.kianquiz.app.ui.print.PrintSnapshot
 import com.kianquiz.app.ui.print.printQuiz
 import com.kianquiz.app.ui.theme.KianQuizType
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 private val OPTION_LETTERS = listOf("الف", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ی", "ک", "ل")
 
@@ -120,23 +128,7 @@ fun StudyScreen(
     var printOpen by remember { mutableStateOf(false) }
     var statsOpen by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
-
-    state.message?.let { message ->
-        LaunchedEffect(message) {
-            delay(4200)
-            vm.consumeMessage()
-        }
-        Surface(
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                Text(message, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                IconButton(onClick = { vm.consumeMessage() }) { Icon(Icons.Filled.Close, contentDescription = "بستن پیام") }
-            }
-        }
-    }
+    var floatingHeaderVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.highlightId, state.pageItems) {
         val id = state.highlightId ?: return@LaunchedEffect
@@ -146,110 +138,67 @@ fun StudyScreen(
         vm.clearHighlight()
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 12.dp)
-    ) {
-        item(key = "study-header") {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                PassSelector(
-                    passCount = state.passCount,
-                    activePass = state.activePass,
-                    onSelect = vm::switchPass,
-                    onAdd = vm::addPass,
-                    onRemove = { vm.removeLastPass { pass -> removePassConfirm = pass } },
-                    onReset = { resetConfirm = true }
-                )
-                LinearProgressIndicator(
-                    progress = { if (state.questions.isEmpty()) 0f else state.answeredInPass.toFloat() / state.questions.size },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "پاسخ‌داده‌شده در دور ${fa(state.activePass)}: ${fa(state.answeredInPass)} از ${fa(state.questions.size)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = { statsOpen = !statsOpen }) { Text(if (statsOpen) "بستن آمار" else "آمار مباحث") }
-                }
-                if (statsOpen) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        state.topicStats.forEach { (topic, stat) ->
-                            AssistChip(
-                                onClick = { vm.toggleTopic(topic) },
-                                label = { Text("$topic: ${fa(stat.correct)}/${fa(stat.total)}", maxLines = 1) }
-                            )
-                        }
-                        if (state.topicStats.isEmpty()) Text("مبحثی ثبت نشده است.", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = state.filters.search,
-                        onValueChange = vm::setSearch,
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        placeholder = { Text("جست‌وجو…") },
-                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                        keyboardOptions = KeyboardOptions.Default
-                    )
-                    IconButton(onClick = { filterOpen = true }) {
-                        Icon(Icons.Filled.FilterList, contentDescription = "فیلترها")
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    SortMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = state.sortMode == mode,
-                            onClick = { vm.setSortMode(mode) },
-                            label = { Text(sortLabel(mode)) }
-                        )
-                    }
-                    TextButton(onClick = vm::resumeLast, enabled = state.lastQuestionId != null) {
-                        Icon(Icons.Filled.Restore, contentDescription = null)
-                        Text(" ادامه")
-                    }
-                }
-                if (state.resumeRemoved) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "سوال قبلی دیگر در بانک نیست.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TextButton(onClick = vm::dismissResumeRemoved) { Text("باشه") }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "نمایش ${fa(state.rangeStart)}–${fa(state.rangeEnd)} از ${fa(state.matchingCount)} مورد",
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(onClick = { vm.setPage(state.page - 1) }, enabled = state.page > 1) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "صفحهٔ قبل")
-                    }
-                    Text("${fa(state.page)}/${fa(state.pageCount)}", style = MaterialTheme.typography.labelSmall)
-                    IconButton(onClick = { vm.setPage(state.page + 1) }, enabled = state.page < state.pageCount) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "صفحهٔ بعد")
-                    }
-                    IconButton(onClick = { printOpen = true }, enabled = state.questions.isNotEmpty()) {
-                        Icon(Icons.Filled.Print, contentDescription = "چاپ")
-                    }
-                }
-                HorizontalDivider()
+    // Restore the remembered scroll anchor once after reopening the app.
+    LaunchedEffect(state.scrollRestore?.requestId) {
+        val request = state.scrollRestore ?: return@LaunchedEffect
+        val index = state.pageItems.indexOfFirst { it.id == request.anchorQuestionId }
+        if (index >= 0) listState.scrollToItem(index + 1, request.offset)
+        vm.consumeScrollRestore()
+    }
+
+    // Remember the first visible question + offset while scrolling (debounced).
+    LaunchedEffect(listState, state.profileId) {
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+            .distinctUntilChanged()
+            .collectLatest { (index, offset) ->
+                delay(350)
+                vm.saveScrollPosition(index, offset)
             }
+    }
+
+    // Optional (setting): bring the header back when scrolling up.
+    LaunchedEffect(listState, state.revealHeaderOnScrollUp) {
+        if (!state.revealHeaderOnScrollUp) {
+            floatingHeaderVisible = false
+            return@LaunchedEffect
         }
+        var prevIndex = listState.firstVisibleItemIndex
+        var prevOffset = listState.firstVisibleItemScrollOffset
+        snapshotFlow {
+            Triple(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, listState.isScrollInProgress)
+        }.collect { (index, offset, scrolling) ->
+            val movedUp = index < prevIndex || (index == prevIndex && offset < prevOffset)
+            val movedDown = index > prevIndex || (index == prevIndex && offset > prevOffset)
+            if (scrolling) {
+                when {
+                    index == 0 -> floatingHeaderVisible = false
+                    movedUp -> floatingHeaderVisible = true
+                    movedDown -> floatingHeaderVisible = false
+                }
+            }
+            prevIndex = index
+            prevOffset = offset
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 12.dp)
+        ) {
+            item(key = "study-header") {
+                StudyHeaderPanel(
+                    state = state,
+                    vm = vm,
+                    statsOpen = statsOpen,
+                    onToggleStats = { statsOpen = !statsOpen },
+                    onOpenFilters = { filterOpen = true },
+                    onOpenPrint = { printOpen = true },
+                    onResetRequest = { resetConfirm = true },
+                    onRemovePassRequest = { pass -> removePassConfirm = pass }
+                )
+            }
 
         when {
             state.noBank -> item { EmptyState("بانک خالی است", "از بخش «بانک سوال» یک فایل JSON ایمپورت کنید.") }
@@ -265,6 +214,49 @@ fun StudyScreen(
                         onStrike = { index -> vm.toggleElimination(q, index) },
                         onNoteChange = { text -> vm.updateNote(q.id, text) }
                     )
+                }
+            }
+        }
+        }
+
+        AnimatedVisibility(
+            visible = floatingHeaderVisible,
+            modifier = Modifier.align(Alignment.TopCenter),
+            enter = slideInVertically { -it } + fadeIn(),
+            exit = slideOutVertically { -it } + fadeOut()
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp,
+                shadowElevation = 8.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                StudyHeaderPanel(
+                    state = state,
+                    vm = vm,
+                    statsOpen = statsOpen,
+                    onToggleStats = { statsOpen = !statsOpen },
+                    onOpenFilters = { filterOpen = true },
+                    onOpenPrint = { printOpen = true },
+                    onResetRequest = { resetConfirm = true },
+                    onRemovePassRequest = { pass -> removePassConfirm = pass }
+                )
+            }
+        }
+
+        state.message?.let { message ->
+            LaunchedEffect(message) {
+                delay(4200)
+                vm.consumeMessage()
+            }
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Text(message, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { vm.consumeMessage() }) { Icon(Icons.Filled.Close, contentDescription = "بستن پیام") }
                 }
             }
         }
@@ -618,4 +610,115 @@ private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Uni
         Checkbox(checked = checked, onCheckedChange = onChange)
         Text(label, style = MaterialTheme.typography.bodyMedium)
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StudyHeaderPanel(
+    state: StudyUiState,
+    vm: StudyViewModel,
+    statsOpen: Boolean,
+    onToggleStats: () -> Unit,
+    onOpenFilters: () -> Unit,
+    onOpenPrint: () -> Unit,
+    onResetRequest: () -> Unit,
+    onRemovePassRequest: (Int) -> Unit
+) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            PassSelector(
+                passCount = state.passCount,
+                activePass = state.activePass,
+                onSelect = vm::switchPass,
+                onAdd = vm::addPass,
+                onRemove = { vm.removeLastPass { pass -> onRemovePassRequest(pass) } },
+                onReset = onResetRequest
+            )
+            LinearProgressIndicator(
+                progress = { if (state.questions.isEmpty()) 0f else state.answeredInPass.toFloat() / state.questions.size },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "پاسخ‌داده‌شده در دور ${fa(state.activePass)}: ${fa(state.answeredInPass)} از ${fa(state.questions.size)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = onToggleStats) { Text(if (statsOpen) "بستن آمار" else "آمار مباحث") }
+            }
+            if (statsOpen) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    state.topicStats.forEach { (topic, stat) ->
+                        AssistChip(
+                            onClick = { vm.toggleTopic(topic) },
+                            label = { Text("$topic: ${fa(stat.correct)}/${fa(stat.total)}", maxLines = 1) }
+                        )
+                    }
+                    if (state.topicStats.isEmpty()) Text("مبحثی ثبت نشده است.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = state.filters.search,
+                    onValueChange = vm::setSearch,
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    placeholder = { Text("جست‌وجو…") },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    keyboardOptions = KeyboardOptions.Default
+                )
+                IconButton(onClick = onOpenFilters) {
+                    Icon(Icons.Filled.FilterList, contentDescription = "فیلترها")
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SortMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = state.sortMode == mode,
+                        onClick = { vm.setSortMode(mode) },
+                        label = { Text(sortLabel(mode)) }
+                    )
+                }
+                TextButton(onClick = vm::resumeLast, enabled = state.lastQuestionId != null) {
+                    Icon(Icons.Filled.Restore, contentDescription = null)
+                    Text(" ادامه")
+                }
+            }
+            if (state.resumeRemoved) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "سوال قبلی دیگر در بانک نیست.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = vm::dismissResumeRemoved) { Text("باشه") }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "نمایش ${fa(state.rangeStart)}–${fa(state.rangeEnd)} از ${fa(state.matchingCount)} مورد",
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = { vm.setPage(state.page - 1) }, enabled = state.page > 1) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "صفحهٔ قبل")
+                }
+                Text("${fa(state.page)}/${fa(state.pageCount)}", style = MaterialTheme.typography.labelSmall)
+                IconButton(onClick = { vm.setPage(state.page + 1) }, enabled = state.page < state.pageCount) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "صفحهٔ بعد")
+                }
+                IconButton(onClick = onOpenPrint, enabled = state.questions.isNotEmpty()) {
+                    Icon(Icons.Filled.Print, contentDescription = "چاپ")
+                }
+            }
+            HorizontalDivider()
+        }
 }

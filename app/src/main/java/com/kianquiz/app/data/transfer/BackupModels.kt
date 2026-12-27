@@ -45,7 +45,11 @@ data class BackupSettings(
     val autoNumberIds: Boolean = true,
     val topicSortMode: String = "AUTO",
     val topicOrder: List<String> = emptyList(),
-    val fontScale: Int = 100
+    val fontScale: Int = 100,
+    val revealHeaderOnScrollUp: Boolean = true,
+    val rememberFilters: Boolean = true,
+    val restoreLastPlace: Boolean = true,
+    val studyState: String = ""
 )
 
 @Serializable
